@@ -1,13 +1,7 @@
 import * as THREE from "three";
-import {
-  createSatinMetalTextures,
-  createStudioEnvironment,
-  addStudioLights,
-  createUAMaterials,
-  disposeMaterials
-} from "../cad/satinMaterial.js";
 import { createHollowCylinder, createHollowElbow } from "../cad/hollowPipeGeo.js";
-import { createCADRenderer, clearAndDisposeGroup } from "../cad/viewportUtils.js";
+import { collectCloudPoints } from "../cad/viewportHost.js";
+import { mountCalcLayout } from "../ui/calcLayout.js";
 import {
   clamp,
   parseNum,
@@ -63,84 +57,9 @@ export const wStypeModule = {
   description: "Котушка + 90° у +Z, інтерактивне 3D-прев'ю з активним розміром, чистий 3D-в'юпорт і база труб.",
 
   mount(container, ctx) {
-    container.innerHTML = `
-      <!-- 1. МІНІМАЛЬНА ШАПКА -->
-      <div class="top-bar">
-        <button class="round-btn" id="ws-btn-back" title="Назад">‹</button>
-        <div class="top-actions">
-          <button class="round-btn" id="ws-btn-calc-open" title="Калькулятор" aria-label="Калькулятор">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="2" width="16" height="20" rx="2.5"/>
-              <line x1="8" y1="6" x2="16" y2="6"/>
-              <line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/>
-              <line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/>
-              <line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16.01" y2="18"/>
-            </svg>
-          </button>
-          <button class="round-btn" id="ws-btn-help" title="Формули" style="font-size:15px">?</button>
-        </div>
-      </div>
+    const host = ctx.viewportHost;
 
-      <!-- 2. ВЕРХНЯ ЗОНА: ЛІВОРУЧ ІНТЕРАКТИВНЕ 3D-ПРЕВ'Ю, ПРАВОРУЧ ВВІД -->
-      <div class="work-row">
-        <div class="preview-card" id="ws-preview-card">
-          <div class="preview-stage" id="ws-preview-stage"></div>
-          <div class="preview-readout" id="ws-preview-readout"></div>
-          <div class="car-nav">
-            <button class="nav-arrow" id="ws-car-prev" aria-label="Попередній">‹</button>
-            <div class="nav-dots" id="ws-car-dots"></div>
-            <button class="nav-arrow" id="ws-car-next" aria-label="Наступний">›</button>
-          </div>
-        </div>
-
-        <div class="inputs-col">
-          <div class="fld">
-            <label class="fld-lbl" for="ws-inp-alpha">Кут α°</label>
-            <div class="inp-box" id="ws-box-alpha">
-              <input class="inp-field" id="ws-inp-alpha" type="text" inputmode="decimal" value="" placeholder="—" />
-              <span class="inp-unit">°</span>
-            </div>
-          </div>
-
-          <div class="fld">
-            <label class="fld-lbl" for="ws-inp-h">Висота H</label>
-            <div class="inp-box" id="ws-box-h">
-              <input class="inp-field" id="ws-inp-h" type="text" inputmode="decimal" value="" placeholder="—" />
-              <span class="inp-unit" id="ws-unit-h">mm</span>
-            </div>
-          </div>
-
-          <div class="fld">
-            <span class="fld-lbl">Труба</span>
-            <button class="wstype-pipe-btn" id="ws-btn-pipe">
-              <span class="pipe-select-txt is-empty" id="ws-pipe-od">Оберіть трубу</span>
-              <span class="pipe-select-chev">⌄</span>
-            </button>
-          </div>
-
-          <div class="actions-row">
-            <button class="btn-gloss primary" id="ws-btn-calc">Розрахувати</button>
-            <button class="btn-gloss btn-clear-icon" id="ws-btn-clear" title="Скинути" aria-label="Скинути">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/>
-                <line x1="18" y1="9" x2="12" y2="15"/>
-                <line x1="12" y1="9" x2="18" y2="15"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. НИЖНІЙ 3D CAD-В'ЮПОРТ (ЧИСТИЙ, БЕЗ ЗАЙВИХ КНОПОК) -->
-      <div class="vp-box" id="ws-vp-box">
-        <canvas class="vp-canvas-layer" id="ws-vp-canvas"></canvas>
-        <svg class="vp-svg-layer" id="ws-vp-svg"></svg>
-        <div class="vp-err" id="ws-vp-err"></div>
-        <div class="vp-hint">1 палець — обертання · 2 пальці — зум · 2× тап — центр</div>
-      </div>
-    `;
-
-    // Поля порожні за замовчуванням — 1-в-1 із еталоном 01
+    // Поля порожні за замовчуванням — Anti-Frankenstein Contract
     const state = {
       pipe: null,
       alpha: "",
@@ -152,27 +71,63 @@ export const wStypeModule = {
 
     const getActiveSlides = () => (state.calculated ? ALL_SLIDES : INPUT_SLIDES);
 
-    const previewCard = container.querySelector("#ws-preview-card");
-    const previewStage = container.querySelector("#ws-preview-stage");
-    const previewReadout = container.querySelector("#ws-preview-readout");
-    const carDots = container.querySelector("#ws-car-dots");
+    let dim = null;
+    let cloudPoints = [];
+    let yaw = 0;
+    let pitch = 0.05;
+    let zoom = 1.0;
+
+    const layout = mountCalcLayout(container, {
+      title: "",
+      inputsHtml: `
+        <div class="fld">
+          <label class="fld-lbl" for="ws-inp-alpha">Кут α°</label>
+          <div class="inp-box" id="ws-box-alpha">
+            <input class="inp-field" id="ws-inp-alpha" type="text" inputmode="decimal" value="" placeholder="—" />
+            <span class="inp-unit">°</span>
+          </div>
+        </div>
+
+        <div class="fld">
+          <label class="fld-lbl" for="ws-inp-h">Висота H</label>
+          <div class="inp-box" id="ws-box-h">
+            <input class="inp-field" id="ws-inp-h" type="text" inputmode="decimal" value="" placeholder="—" />
+            <span class="inp-unit" id="ws-unit-h">mm</span>
+          </div>
+        </div>
+
+        <div class="fld">
+          <span class="fld-lbl">Труба</span>
+          <button class="wstype-pipe-btn" id="ws-btn-pipe">
+            <span class="pipe-select-txt is-empty" id="ws-pipe-od">Оберіть трубу</span>
+            <span class="pipe-select-chev">⌄</span>
+          </button>
+        </div>
+      `,
+      onBack: () => ctx.navigate("home"),
+      onOpenCalc: () => ctx.sciCalc.open(),
+      onHelp: openHelp,
+      onCalculate: runCalculate,
+      onClear: runClear,
+      onSlideStep: dir => {
+        const slides = getActiveSlides();
+        state.slide = (state.slide + dir + slides.length) % slides.length;
+        updatePreviewCard(computeState());
+      }
+    });
+
     const inpAlpha = container.querySelector("#ws-inp-alpha");
     const inpH = container.querySelector("#ws-inp-h");
     const boxAlpha = container.querySelector("#ws-box-alpha");
     const boxH = container.querySelector("#ws-box-h");
     const unitHEl = container.querySelector("#ws-unit-h");
     const pipeOdEl = container.querySelector("#ws-pipe-od");
-    const errEl = container.querySelector("#ws-vp-err");
-    const vpBox = container.querySelector("#ws-vp-box");
-    const vpCanvas = container.querySelector("#ws-vp-canvas");
-    const vpSvg = container.querySelector("#ws-vp-svg");
 
     function computeState() {
       const unit = getGlobalState().unit;
       const p = state.pipe;
       const alphaRaw = parseNum(state.alpha);
       const hInput = parseNum(state.H);
-      // Якщо користувач вводить H у дюймах, конвертуємо в мм для єдиної математики
       const hMm = Number.isFinite(hInput) ? (unit === "in" ? hInput * 25.4 : hInput) : NaN;
 
       if (!state.calculated || !p || !Number.isFinite(alphaRaw) || !Number.isFinite(hMm)) {
@@ -223,66 +178,7 @@ export const wStypeModule = {
         };
       }
 
-      return {
-        calculated: true,
-        p,
-        ...res
-      };
-    }
-
-    // =========================================================================
-    // ЄДИНИЙ СПІЛЬНИЙ WebGLRenderer ДЛЯ НИЖНЬОГО 3D І ВЕРХНЬОГО ЗНІМКА
-    // =========================================================================
-    let rendererWrap = null;
-    let renderer = null;
-    let scene = null;
-    let cam = null;
-    let group = null;
-    let envWrap = null;
-    let satin = null;
-    let mats = null;
-    let dim = null;
-    let fitBox = null;
-    let geometryBuilt = false;
-    let webglOk = false;
-    const target = new THREE.Vector3();
-    let yaw = 0;
-    let pitch = 0.05;
-    let zoom = 1.0;
-
-    function init3D() {
-      try {
-        rendererWrap = createCADRenderer(vpCanvas, {
-          preserveDrawingBuffer: true,
-          onContextLost: () => {
-            webglOk = false;
-          },
-          onContextRestored: () => {
-            webglOk = true;
-            renderMain();
-          }
-        });
-        renderer = rendererWrap.renderer;
-
-        scene = new THREE.Scene();
-        cam = new THREE.PerspectiveCamera(34, 1, 1, 20000);
-
-        envWrap = createStudioEnvironment(renderer);
-        if (envWrap.texture) scene.environment = envWrap.texture;
-
-        addStudioLights(scene, 1.0);
-
-        const maxAniso = renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 4;
-        satin = createSatinMetalTextures(maxAniso, 1.6, 1.55);
-        // Канонічна збірка має габарит ~688 -> bumpScale = 2.20, bevel = 1.18
-        mats = createUAMaterials(satin, 688);
-
-        group = new THREE.Group();
-        scene.add(group);
-        webglOk = true;
-      } catch (_) {
-        webglOk = false;
-      }
+      return { calculated: true, p, ...res };
     }
 
     function addPipeMesh(pA, pB, od, wall) {
@@ -290,10 +186,15 @@ export const wStypeModule = {
       const len = dir.length();
       if (len < 0.5) return;
       const geo = createHollowCylinder(len, od, wall, 40, { bevelStart: true, bevelEnd: true });
-      const mesh = new THREE.Mesh(geo, [mats.pipe, mats.rim, mats.bore, mats.bevel]);
+      const mesh = new THREE.Mesh(geo, [
+        host.mats.pipe,
+        host.mats.rim,
+        host.mats.bore,
+        host.mats.bevel
+      ]);
       mesh.position.copy(pA).addScaledVector(dir, 0.5);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-      group.add(mesh);
+      host.group.add(mesh);
     }
 
     function addWeldGroove(pos, dir, od, wall = 4.2) {
@@ -301,17 +202,18 @@ export const wStypeModule = {
       const rootR = od * 0.5 - bevDepth + 0.18;
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(rootR, Math.max(0.55, od * 0.0085), 10, 36),
-        mats.seam
+        host.mats.seam
       );
       ring.position.copy(pos);
       ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize());
-      group.add(ring);
+      host.group.add(ring);
     }
 
-    function ensureCanonicalGeometry() {
-      if (!webglOk || geometryBuilt) return;
-      clearAndDisposeGroup(group);
+    function buildCanonicalGeometry() {
+      if (!host.ok) return;
+      host.clearGeometry();
 
+      // Канонічні пропорції деталі (D / R ≈ 0.74–0.80)
       const D = 76.1;
       const R = 95.0;
       const wall = 4.2;
@@ -335,11 +237,9 @@ export const wStypeModule = {
       const C2 = pE2Start.clone().add(new THREE.Vector3(0, 0, R));
       const pOpenFace = V2.clone().add(new THREE.Vector3(0, 0, R));
 
-      // 1. Вхідний патрубок
       addPipeMesh(pStubStart, pE1Start, D, wall);
       addWeldGroove(pE1Start, vIn, D, wall);
 
-      // 2. Нижній відвід — золотисто-жовтий сатин UA + фаски 37.5°
       const geoE1 = createHollowElbow(
         C1,
         new THREE.Vector3(0, -1, 0),
@@ -354,14 +254,14 @@ export const wStypeModule = {
         40,
         { bevelStart: true, bevelEnd: true }
       );
-      group.add(new THREE.Mesh(geoE1, [mats.elbowBot, mats.rim, mats.bore, mats.bevel]));
+      host.group.add(
+        new THREE.Mesh(geoE1, [host.mats.elbowBot, host.mats.rim, host.mats.bore, host.mats.bevel])
+      );
       addWeldGroove(pE1End, t1, D, wall);
 
-      // 3. Пряма котушка P
       addPipeMesh(pE1End, pE2Start, D, wall);
       addWeldGroove(pE2Start, t1, D, wall);
 
-      // 4. Верхній відвід 90° у +Z — кобальтово-синій сатин UA + фаски 37.5°
       const eU2 = new THREE.Vector3(0, 0, -1);
       const eV2 = t1.clone();
       const eW2 = new THREE.Vector3().crossVectors(eU2, eV2).normalize();
@@ -379,9 +279,10 @@ export const wStypeModule = {
         40,
         { bevelStart: true, bevelEnd: true }
       );
-      group.add(new THREE.Mesh(geoE2, [mats.elbowTop, mats.rim, mats.bore, mats.bevel]));
+      host.group.add(
+        new THREE.Mesh(geoE2, [host.mats.elbowTop, host.mats.rim, host.mats.bore, host.mats.bevel])
+      );
 
-      // 5. Точки креслярських розмірів
       const dInner = D * 0.5 + 36;
       const dOuter = dInner + 64;
       const hX = V2.x + 68;
@@ -452,8 +353,7 @@ export const wStypeModule = {
         alphaText: "α"
       };
 
-      const box = new THREE.Box3().setFromObject(group);
-      [
+      const extraDimPts = [
         tA,
         tB,
         hBot,
@@ -463,60 +363,16 @@ export const wStypeModule = {
         pOpenFace,
         dnTop,
         dnBot,
-        tA.clone().addScaledVector(nUp, 36),
-        tB.clone().addScaledVector(nUp, 36),
-        hTop.clone().add(new THREE.Vector3(44, 18, 0)),
-        hBot.clone().add(new THREE.Vector3(44, -18, 0)),
-        aL.clone().add(new THREE.Vector3(-22, -26, 0)),
-        dnTop.clone().add(new THREE.Vector3(-26, 12, 0))
-      ].forEach(pt => box.expandByPoint(pt));
-
-      fitBox = box;
-      box.getCenter(target);
-      geometryBuilt = true;
-    }
-
-    function fitCameraToBox(box, tgt, curYaw, curPitch, curZoom, aspect, pad = 1.14) {
-      const corners = [
-        new THREE.Vector3(box.min.x, box.min.y, box.min.z),
-        new THREE.Vector3(box.min.x, box.min.y, box.max.z),
-        new THREE.Vector3(box.min.x, box.max.y, box.min.z),
-        new THREE.Vector3(box.min.x, box.max.y, box.max.z),
-        new THREE.Vector3(box.max.x, box.min.y, box.min.z),
-        new THREE.Vector3(box.max.x, box.min.y, box.max.z),
-        new THREE.Vector3(box.max.x, box.max.y, box.min.z),
-        new THREE.Vector3(box.max.x, box.max.y, box.max.z)
+        tA.clone().addScaledVector(nUp, 32),
+        tB.clone().addScaledVector(nUp, 32),
+        hTop.clone().add(new THREE.Vector3(38, 16, 0)),
+        hBot.clone().add(new THREE.Vector3(38, -16, 0)),
+        aL.clone().add(new THREE.Vector3(-18, -22, 0)),
+        dnTop.clone().add(new THREE.Vector3(-22, 10, 0))
       ];
 
-      const dir = new THREE.Vector3(
-        Math.sin(curYaw) * Math.cos(curPitch),
-        Math.sin(curPitch),
-        Math.cos(curYaw) * Math.cos(curPitch)
-      ).normalize();
-      const worldUp = new THREE.Vector3(0, 1, 0);
-      const right = new THREE.Vector3().crossVectors(worldUp, dir).normalize();
-      const up = new THREE.Vector3().crossVectors(dir, right).normalize();
-
-      let maxX = 0;
-      let maxY = 0;
-      let maxZ = 0;
-      for (const c of corners) {
-        const rel = c.clone().sub(tgt);
-        maxX = Math.max(maxX, Math.abs(rel.dot(right)));
-        maxY = Math.max(maxY, Math.abs(rel.dot(up)));
-        maxZ = Math.max(maxZ, Math.abs(rel.dot(dir)));
-      }
-
-      const tanV = Math.tan(cam.fov * D2R * 0.5);
-      const tanH = tanV * aspect;
-      const dV = (maxY * pad) / tanV;
-      const dH = (maxX * pad) / tanH;
-      const dist = (Math.max(dV, dH, 160) + maxZ) / curZoom;
-
-      cam.aspect = aspect;
-      cam.position.copy(tgt).addScaledVector(dir, dist);
-      cam.lookAt(tgt);
-      cam.updateProjectionMatrix();
+      cloudPoints = collectCloudPoints(host.group, extraDimPts, 6);
+      host.setBumpScaleForSpan(688);
     }
 
     function buildDimensionsSvg(w, h, onlyKey) {
@@ -530,10 +386,7 @@ export const wStypeModule = {
       const mkMid = mkSz * 0.5;
       const mkEnd = mkSz - 1;
 
-      const pr = v => {
-        const p = v.clone().project(cam);
-        return [(p.x * 0.5 + 0.5) * w, (-p.y * 0.5 + 0.5) * h];
-      };
+      const pr = v => host.projectPoint(v, w, h);
 
       const mkDef = (key, fill) =>
         `<marker id="${idP}_${key}S" markerWidth="${mkSz}" markerHeight="${mkSz}" refX="1" refY="${mkMid}" orient="auto"><path d="M${mkSz},0.5 L0,${mkMid} L${mkSz},${mkSz - 0.5} Z" fill="${fill}"/></marker>` +
@@ -664,42 +517,36 @@ export const wStypeModule = {
     }
 
     function renderMain() {
-      if (!webglOk || !renderer || !fitBox) return;
-      const w = Math.max(120, vpBox.clientWidth);
-      const h = Math.max(120, vpBox.clientHeight);
-      renderer.setSize(w, h, false);
-
-      fitCameraToBox(fitBox, target, yaw, pitch, zoom, w / h, 1.12);
-      renderer.render(scene, cam);
-      vpSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-      vpSvg.innerHTML = buildDimensionsSvg(w, h, null);
+      if (!host.ok || !cloudPoints.length) return;
+      const w = Math.max(120, layout.vpBox.clientWidth);
+      const h = Math.max(120, layout.vpBox.clientHeight);
+      const res = host.renderOrtho(w, h, cloudPoints, { yaw, pitch, zoom, pad: 1.04 });
+      if (!res) return;
+      layout.vpSvg.setAttribute("viewBox", `0 0 ${res.w} ${res.h}`);
+      layout.vpSvg.innerHTML = buildDimensionsSvg(res.w, res.h, null);
     }
 
     function renderStaticSnapshot(onlyKey) {
-      if (!webglOk || !renderer || !fitBox) return null;
-      const mw = Math.max(180, previewStage.clientWidth || 220);
-      const mh = Math.max(126, previewStage.clientHeight || 140);
+      if (!host.ok || !cloudPoints.length) return null;
+      const mw = Math.max(180, layout.previewStage.clientWidth || 220);
+      const mh = Math.max(126, layout.previewStage.clientHeight || 140);
 
-      const savedW = Math.max(120, vpBox.clientWidth);
-      const savedH = Math.max(120, vpBox.clientHeight);
+      const snap = host.captureOrthoSnapshot(mw, mh, cloudPoints, {
+        yaw: 0,
+        pitch: 0.04,
+        zoom: 1.0,
+        pad: 1.12
+      });
+      if (!snap) return null;
+      const svg = buildDimensionsSvg(snap.w, snap.h, onlyKey);
 
-      renderer.setSize(mw, mh, false);
-      fitCameraToBox(fitBox, target, 0, 0.04, 1.0, mw / mh, 1.24);
-      renderer.render(scene, cam);
-
-      const img = vpCanvas.toDataURL("image/png");
-      const svg = buildDimensionsSvg(mw, mh, onlyKey);
-
-      renderer.setSize(savedW, savedH, false);
       renderMain();
-      return { img, svg, w: mw, h: mh };
+      return { img: snap.img, svg, w: snap.w, h: snap.h };
     }
 
-    function build3D(r) {
-      if (!webglOk) return;
-      ensureCanonicalGeometry();
+    function updateDimLabels(r) {
+      if (!dim) return;
       const unit = getGlobalState().unit;
-
       if (r && r.calculated) {
         dim.dnText = r.p.dnLabel;
         dim.tText = `T = ${formatLength(r.T, unit)}`;
@@ -719,7 +566,6 @@ export const wStypeModule = {
         dim.aText = "A";
         dim.alphaText = "α";
       }
-
       renderMain();
     }
 
@@ -748,8 +594,8 @@ export const wStypeModule = {
       };
 
       if (key === "arcs" && r.calculated) {
-        previewStage.innerHTML = svgArcDiagram(r);
-        previewReadout.innerHTML = `
+        layout.previewStage.innerHTML = svgArcDiagram(r);
+        layout.previewReadout.innerHTML = `
           <span style="color:#f05a5b">${formatLength(r.arcOut, unit)}</span>
           <span style="color:#38c172">${formatLength(r.arcMid, unit)}</span>
           <span style="color:#60a5fa">${formatLength(r.arcIn, unit)}</span>
@@ -758,15 +604,15 @@ export const wStypeModule = {
         const info = meta[key] || meta.alpha;
         const snap = renderStaticSnapshot(key);
         if (snap) {
-          previewStage.innerHTML = `<img src="${snap.img}" alt="${info.title}" /><svg class="mini-overlay" viewBox="0 0 ${snap.w} ${snap.h}">${snap.svg}</svg>`;
+          layout.previewStage.innerHTML = `<img src="${snap.img}" alt="${info.title}" /><svg class="mini-overlay" viewBox="0 0 ${snap.w} ${snap.h}">${snap.svg}</svg>`;
         }
-        previewReadout.innerHTML = `<span style="color:#94a3b8">${info.title}</span><span style="color:${info.col}">${info.val}</span>`;
+        layout.previewReadout.innerHTML = `<span style="color:#94a3b8">${info.title}</span><span style="color:${info.col}">${info.val}</span>`;
       }
 
-      carDots.innerHTML = slides
+      layout.carDots.innerHTML = slides
         .map((_, i) => `<div class="nav-dot ${i === state.slide ? "active" : ""}" data-s="${i}"></div>`)
         .join("");
-      carDots.querySelectorAll("[data-s]").forEach(d => {
+      layout.carDots.querySelectorAll("[data-s]").forEach(d => {
         d.onclick = () => {
           state.slide = Number(d.dataset.s);
           updatePreviewCard(computeState());
@@ -776,8 +622,7 @@ export const wStypeModule = {
 
     function updateAll() {
       const unit = getGlobalState().unit;
-      const uLbl = getUnitLabel(unit);
-      unitHEl.textContent = uLbl;
+      unitHEl.textContent = getUnitLabel(unit);
 
       const r = computeState();
       if (r.p) {
@@ -788,15 +633,100 @@ export const wStypeModule = {
         pipeOdEl.classList.add("is-empty");
       }
 
-      if (r.err) {
-        errEl.textContent = "⚠ " + r.err;
-        errEl.classList.add("show");
-      } else {
-        errEl.classList.remove("show");
+      layout.setError(r.err);
+      updateDimLabels(r);
+      updatePreviewCard(r);
+    }
+
+    function runCalculate() {
+      state.alpha = inpAlpha.value.trim();
+      state.H = inpH.value.trim();
+      const aVal = parseNum(state.alpha);
+      const hVal = parseNum(state.H);
+
+      if (!Number.isFinite(aVal) || aVal <= 0 || aVal >= 90) {
+        state.calculated = false;
+        state.validationErr = "Введіть коректний кут α° (від 1 до 89,5°).";
+        state.slide = INPUT_SLIDES.indexOf("alpha");
+        updateAll();
+        return;
+      }
+      if (!Number.isFinite(hVal) || hVal <= 0) {
+        state.calculated = false;
+        state.validationErr = "Введіть коректну висоту H (> 0).";
+        state.slide = INPUT_SLIDES.indexOf("H");
+        updateAll();
+        return;
+      }
+      if (!state.pipe) {
+        state.calculated = false;
+        state.validationErr = "Оберіть діаметр труби зі списку.";
+        state.slide = INPUT_SLIDES.indexOf("dn");
+        updateAll();
+        return;
       }
 
-      build3D(r);
-      updatePreviewCard(r);
+      state.validationErr = "";
+      state.calculated = true;
+      state.slide = ALL_SLIDES.indexOf("P");
+      yaw = 0;
+      pitch = 0.05;
+      zoom = 1.0;
+      updateAll();
+    }
+
+    function runClear() {
+      state.pipe = null;
+      state.alpha = "";
+      state.H = "";
+      state.calculated = false;
+      state.validationErr = "";
+      state.slide = 0;
+      inpAlpha.value = "";
+      inpH.value = "";
+      yaw = 0;
+      pitch = 0.05;
+      zoom = 1.0;
+      updateAll();
+    }
+
+    function openHelp() {
+      const r = computeState();
+      const unit = getGlobalState().unit;
+      const uLbl = getUnitLabel(unit);
+
+      const bodyHtml = !r.calculated
+        ? `
+          <div>Вузол обводу 2D: котушка між відводом під кутом α° та відводом 90° у +Z.</div>
+          <div>
+            <div class="help-sec-hdr">ФОРМУЛИ</div>
+            <div class="help-item"><span class="help-formula">K = R · tan(α / 2)</span></div>
+            <div class="help-item"><span class="help-formula">T = H / sin(α)</span></div>
+            <div class="help-item"><span class="help-formula">P = T − K − R</span></div>
+            <div class="help-item"><span class="help-formula">A = H / tan(α) + K</span></div>
+          </div>
+          <div style="color:#94a3b8">Введіть кут α°, висоту H, оберіть трубу та натисніть «Розрахувати», щоб побачити обчислені значення.</div>
+        `
+        : `
+          <div>
+            <div class="help-sec-hdr">ОБЧИСЛЕНІ ЗНАЧЕННЯ (${r.p.dnLabel} · ${r.p.stdLabel})</div>
+            <div class="help-item"><b>K</b> = R · tan(α / 2) = <b class="amber">${formatLength(r.K, unit)} ${uLbl}</b></div>
+            <div class="help-item"><b>T</b> = H / sin(α) = <b class="amber">${formatLength(r.T, unit)} ${uLbl}</b></div>
+            <div class="help-item"><b>P</b> = T − K − R = <b class="amber">${formatLength(r.P, unit)} ${uLbl}</b></div>
+            <div class="help-item"><b>A</b> = H / tan(α) + K = <b class="amber">${formatLength(r.A, unit)} ${uLbl}</b></div>
+          </div>
+          <div>
+            <div class="help-sec-hdr">ДУГИ РІЗУ (${formatNumber(r.alpha, 1)}°)</div>
+            <div class="help-item">• Зовнішня: <span style="color:#f05a5b;font-weight:800">${formatLength(r.arcOut, unit)} ${uLbl}</span></div>
+            <div class="help-item">• Осьова: <span style="color:#38c172;font-weight:800">${formatLength(r.arcMid, unit)} ${uLbl}</span></div>
+            <div class="help-item">• Внутрішня: <span style="color:#60a5fa;font-weight:800">${formatLength(r.arcIn, unit)} ${uLbl}</span></div>
+          </div>
+        `;
+
+      ctx.helpModal.open({
+        title: "Формули вузла (Котушка + 90°)",
+        bodyHtml
+      });
     }
 
     // ── Жести обертання / зуму / 2× тап ──
@@ -860,16 +790,20 @@ export const wStypeModule = {
 
     const onResize = () => renderMain();
 
-    vpCanvas.addEventListener("mousedown", onDown);
+    host.attach(layout.vpBox, {
+      satinRepeat: [1.6, 1.55],
+      onRestored: renderMain
+    });
+
+    host.canvas.addEventListener("mousedown", onDown);
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
-    vpCanvas.addEventListener("touchstart", onDown, { passive: true });
-    vpCanvas.addEventListener("touchmove", onMove, { passive: false });
-    vpCanvas.addEventListener("touchend", onUp);
-    vpCanvas.addEventListener("wheel", onWheel, { passive: false });
+    host.canvas.addEventListener("touchstart", onDown, { passive: true });
+    host.canvas.addEventListener("touchmove", onMove, { passive: false });
+    host.canvas.addEventListener("touchend", onUp);
+    host.canvas.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", onResize);
 
-    // ── Події полів вводу та кнопок ──
     inpAlpha.addEventListener("focus", () => {
       boxAlpha.classList.add("focused");
       state.slide = getActiveSlides().indexOf("alpha");
@@ -913,134 +847,9 @@ export const wStypeModule = {
       });
     };
 
-    container.querySelector("#ws-btn-calc").onclick = () => {
-      state.alpha = inpAlpha.value.trim();
-      state.H = inpH.value.trim();
-      const aVal = parseNum(state.alpha);
-      const hVal = parseNum(state.H);
-
-      if (!Number.isFinite(aVal) || aVal <= 0 || aVal >= 90) {
-        state.calculated = false;
-        state.validationErr = "Введіть коректний кут α° (від 1 до 89,5°).";
-        state.slide = INPUT_SLIDES.indexOf("alpha");
-        updateAll();
-        return;
-      }
-      if (!Number.isFinite(hVal) || hVal <= 0) {
-        state.calculated = false;
-        state.validationErr = "Введіть коректну висоту H (> 0).";
-        state.slide = INPUT_SLIDES.indexOf("H");
-        updateAll();
-        return;
-      }
-      if (!state.pipe) {
-        state.calculated = false;
-        state.validationErr = "Оберіть діаметр труби зі списку.";
-        state.slide = INPUT_SLIDES.indexOf("dn");
-        updateAll();
-        return;
-      }
-
-      state.validationErr = "";
-      state.calculated = true;
-      state.slide = ALL_SLIDES.indexOf("P");
-      yaw = 0;
-      pitch = 0.05;
-      zoom = 1.0;
-      updateAll();
-    };
-
-    container.querySelector("#ws-btn-clear").onclick = () => {
-      state.pipe = null;
-      state.alpha = "";
-      state.H = "";
-      state.calculated = false;
-      state.validationErr = "";
-      state.slide = 0;
-      inpAlpha.value = "";
-      inpH.value = "";
-      yaw = 0;
-      pitch = 0.05;
-      zoom = 1.0;
-      updateAll();
-    };
-
-    container.querySelector("#ws-btn-back").onclick = () => {
-      ctx.navigate("home");
-    };
-
-    container.querySelector("#ws-btn-calc-open").onclick = () => {
-      ctx.sciCalc.open();
-    };
-
-    container.querySelector("#ws-btn-help").onclick = () => {
-      const r = computeState();
-      const unit = getGlobalState().unit;
-      const uLbl = getUnitLabel(unit);
-
-      const bodyHtml = !r.calculated
-        ? `
-          <div>Вузол обводу 2D: котушка між відводом під кутом α° та відводом 90° у +Z.</div>
-          <div>
-            <div class="help-sec-hdr">ФОРМУЛИ</div>
-            <div class="help-item"><span class="help-formula">K = R · tan(α / 2)</span></div>
-            <div class="help-item"><span class="help-formula">T = H / sin(α)</span></div>
-            <div class="help-item"><span class="help-formula">P = T − K − R</span></div>
-            <div class="help-item"><span class="help-formula">A = H / tan(α) + K</span></div>
-          </div>
-          <div style="color:#94a3b8">Введіть кут α°, висоту H, оберіть трубу та натисніть «Розрахувати», щоб побачити обчислені значення.</div>
-        `
-        : `
-          <div>
-            <div class="help-sec-hdr">ОБЧИСЛЕНІ ЗНАЧЕННЯ (${r.p.dnLabel} · ${r.p.stdLabel})</div>
-            <div class="help-item"><b>K</b> = R · tan(α / 2) = <b class="amber">${formatLength(r.K, unit)} ${uLbl}</b></div>
-            <div class="help-item"><b>T</b> = H / sin(α) = <b class="amber">${formatLength(r.T, unit)} ${uLbl}</b></div>
-            <div class="help-item"><b>P</b> = T − K − R = <b class="amber">${formatLength(r.P, unit)} ${uLbl}</b></div>
-            <div class="help-item"><b>A</b> = H / tan(α) + K = <b class="amber">${formatLength(r.A, unit)} ${uLbl}</b></div>
-          </div>
-          <div>
-            <div class="help-sec-hdr">ДУГИ РІЗУ (${formatNumber(r.alpha, 1)}°)</div>
-            <div class="help-item">• Зовнішня: <span style="color:#f05a5b;font-weight:800">${formatLength(r.arcOut, unit)} ${uLbl}</span></div>
-            <div class="help-item">• Осьова: <span style="color:#38c172;font-weight:800">${formatLength(r.arcMid, unit)} ${uLbl}</span></div>
-            <div class="help-item">• Внутрішня: <span style="color:#60a5fa;font-weight:800">${formatLength(r.arcIn, unit)} ${uLbl}</span></div>
-          </div>
-        `;
-
-      ctx.helpModal.open({
-        title: "Формули вузла (Котушка + 90°)",
-        bodyHtml
-      });
-    };
-
-    const stepCarousel = dir => {
-      const slides = getActiveSlides();
-      state.slide = (state.slide + dir + slides.length) % slides.length;
-      updatePreviewCard(computeState());
-    };
-
-    container.querySelector("#ws-car-prev").onclick = () => stepCarousel(-1);
-    container.querySelector("#ws-car-next").onclick = () => stepCarousel(1);
-
-    let swipeStartX = 0;
-    previewCard.addEventListener(
-      "touchstart",
-      e => {
-        swipeStartX = e.touches[0].clientX;
-      },
-      { passive: true }
-    );
-    previewCard.addEventListener(
-      "touchend",
-      e => {
-        const dx = e.changedTouches[0].clientX - swipeStartX;
-        if (Math.abs(dx) > 32) stepCarousel(dx < 0 ? 1 : -1);
-      },
-      { passive: true }
-    );
-
     const unsubGlobal = subscribeGlobalState(() => updateAll());
 
-    init3D();
+    buildCanonicalGeometry();
     updateAll();
     const rafId = requestAnimationFrame(() => updateAll());
 
@@ -1048,14 +857,15 @@ export const wStypeModule = {
       unmount() {
         cancelAnimationFrame(rafId);
         unsubGlobal();
+        host.canvas.removeEventListener("mousedown", onDown);
         window.removeEventListener("mousemove", onMove);
         window.removeEventListener("mouseup", onUp);
+        host.canvas.removeEventListener("touchstart", onDown);
+        host.canvas.removeEventListener("touchmove", onMove);
+        host.canvas.removeEventListener("touchend", onUp);
+        host.canvas.removeEventListener("wheel", onWheel);
         window.removeEventListener("resize", onResize);
-        clearAndDisposeGroup(group);
-        disposeMaterials(mats);
-        if (satin) satin.dispose();
-        if (envWrap) envWrap.dispose();
-        if (rendererWrap) rendererWrap.dispose();
+        host.detach();
       }
     };
   }

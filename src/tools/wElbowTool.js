@@ -1,14 +1,6 @@
 import * as THREE from "three";
-import {
-  createSatinMetalTextures,
-  createStudioEnvironment,
-  addStudioLights,
-  createUAMaterials,
-  updateMaterialsBumpScale,
-  disposeMaterials
-} from "../cad/satinMaterial.js";
 import { createHollowElbow } from "../cad/hollowPipeGeo.js";
-import { createCADRenderer, clearAndDisposeGroup } from "../cad/viewportUtils.js";
+import { collectCloudPoints } from "../cad/viewportHost.js";
 import {
   ELBOW_DB,
   MAT_COLORS,
@@ -96,7 +88,6 @@ function buildDimOverlaySVG(r, unit, pr, is2D, showCurveLabels = true) {
   const V = [0, R * Math.tan(ar * 0.5), 0];
 
   const ptS = p => pr(p[0], p[1], p[2]);
-  const [x0, y0] = ptS(P0);
   const [x0L, y0L] = ptS(P0L);
   const [x0R, y0R] = ptS(P0R);
   const [xC, yC] = ptS(C);
@@ -263,6 +254,8 @@ export const wElbowModule = {
   description: "Повзунок 0–90°, фіксований 3D-вид із фасками 37.5° по лінії різу, перемикач 3D/2D та інтерактивна база труб.",
 
   mount(container, ctx) {
+    const host = ctx.viewportHost;
+
     container.innerHTML = `
       <!-- 1. МІНІМАЛЬНА ШАПКА -->
       <div class="top-bar top-bar--tall">
@@ -325,7 +318,6 @@ export const wElbowModule = {
         </div>
 
         <div class="vp-stage" id="we-vp-stage">
-          <canvas class="vp-canvas-layer" id="we-vp-canvas"></canvas>
           <svg class="vp-svg-layer" id="we-vp-svg-3d"></svg>
           <svg class="vp-svg-2d hidden" id="we-vp-svg-2d"></svg>
           <div class="vp-warn" id="we-vp-warn"></div>
@@ -366,7 +358,6 @@ export const wElbowModule = {
 
     const vpPanel = container.querySelector("#we-vp-panel");
     const vpStage = container.querySelector("#we-vp-stage");
-    const vpCanvas = container.querySelector("#we-vp-canvas");
     const vpSvg3d = container.querySelector("#we-vp-svg-3d");
     const vpSvg2d = container.querySelector("#we-vp-svg-2d");
     const vpWarn = container.querySelector("#we-vp-warn");
@@ -383,73 +374,19 @@ export const wElbowModule = {
     const angModal = container.querySelector("#we-ang-modal");
     const angDirectInp = container.querySelector("#we-ang-direct-inp");
 
-    let rendererWrap = null;
-    let renderer = null;
-    let scene = null;
-    let cam = null;
-    let group = null;
-    let envWrap = null;
-    let satin = null;
-    let mats = null;
-    let fitBox = null;
-    let webglOk = false;
+    let cloudPoints = [];
     let lastSolved = null;
-    const target = new THREE.Vector3();
-
-    function init3D() {
-      try {
-        rendererWrap = createCADRenderer(vpCanvas, {
-          preserveDrawingBuffer: false,
-          onContextLost: () => {
-            webglOk = false;
-          },
-          onContextRestored: () => {
-            webglOk = true;
-            render3D();
-          }
-        });
-        renderer = rendererWrap.renderer;
-
-        scene = new THREE.Scene();
-        cam = new THREE.OrthographicCamera(-50, 50, 50, -50, -2000, 2000);
-
-        envWrap = createStudioEnvironment(renderer);
-        if (envWrap.texture) scene.environment = envWrap.texture;
-
-        addStudioLights(scene, 0.6);
-
-        const maxAniso = renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 4;
-        satin = createSatinMetalTextures(maxAniso, 2.0, 3.2);
-        mats = createUAMaterials(satin, 80);
-
-        group = new THREE.Group();
-        scene.add(group);
-        webglOk = true;
-      } catch (_) {
-        webglOk = false;
-      }
-    }
 
     function build3D(r) {
       lastSolved = r;
-      if (!webglOk) return;
-      clearAndDisposeGroup(group);
+      if (!host.ok) return;
+      host.clearGeometry();
 
       const { D, wall, ar } = r;
       const R = r.badR ? Math.max(D * 0.56, r.R) : r.R;
       const center = new THREE.Vector3(R, 0, 0);
       const eU = new THREE.Vector3(-1, 0, 0);
       const eV = new THREE.Vector3(0, 1, 0);
-
-      // Динамічне масштабування bumpScale під поточний габарит відводу (DN10..DN1200)
-      const padDim = Math.max(D * 0.85, R * 0.58);
-      fitBox = new THREE.Box3(
-        new THREE.Vector3(-D * 0.5 - padDim * 0.78, -D * 0.55 - padDim * 0.25, -D * 0.65),
-        new THREE.Vector3(R + padDim * 0.80, R + D * 0.5 + padDim * 0.74, D * 0.65)
-      );
-      fitBox.getCenter(target);
-      const sceneSpan = Math.max(fitBox.max.x - fitBox.min.x, fitBox.max.y - fitBox.min.y);
-      updateMaterialsBumpScale(mats, sceneSpan);
 
       // 1. Відрізана верхня частина (кобальтово-синій сатин UA, α° -> 90°, фаски 37.5°)
       const ghostStart = ar > 0.004 ? ar + 0.001 : 0;
@@ -468,7 +405,9 @@ export const wElbowModule = {
           36,
           { bevelStart: true, bevelEnd: true }
         );
-        group.add(new THREE.Mesh(gGhost, [mats.elbowTop, mats.rim, mats.bore, mats.bevel]));
+        host.group.add(
+          new THREE.Mesh(gGhost, [host.mats.elbowTop, host.mats.rim, host.mats.bore, host.mats.bevel])
+        );
       }
 
       // 2. Робоча нижня частина (золотисто-жовтий сатин UA, 0° -> α°, фаски 37.5°)
@@ -487,7 +426,9 @@ export const wElbowModule = {
           40,
           { bevelStart: true, bevelEnd: true }
         );
-        group.add(new THREE.Mesh(gKeep, [mats.elbowBot, mats.rim, mats.bore, mats.bevel]));
+        host.group.add(
+          new THREE.Mesh(gKeep, [host.mats.elbowBot, host.mats.rim, host.mats.bore, host.mats.bevel])
+        );
 
         // 3 кольорові дуги вздовж поверхні робочої частини
         if (ar > 0.025) {
@@ -503,55 +444,43 @@ export const wElbowModule = {
               mat
             );
           };
-          group.add(makeArcTube(R + D * 0.506, 0, mats.tubeR));
-          group.add(makeArcTube(R, D * 0.508, mats.tubeG));
+          host.group.add(makeArcTube(R + D * 0.506, 0, host.mats.tubeR));
+          host.group.add(makeArcTube(R, D * 0.508, host.mats.tubeG));
           if (R > D * 0.506) {
-            group.add(makeArcTube(R - D * 0.506, 0, mats.tubeB));
+            host.group.add(makeArcTube(R - D * 0.506, 0, host.mats.tubeB));
           }
         }
       }
+
+      const padDim = Math.max(D * 0.85, R * 0.58);
+      const dimPts = [
+        new THREE.Vector3(-D * 0.5 - padDim * 0.78, -D * 0.55 - padDim * 0.25, 0),
+        new THREE.Vector3(R + padDim * 0.80, R + D * 0.5 + padDim * 0.74, 0)
+      ];
+      const sceneSpan = Math.max(
+        dimPts[1].x - dimPts[0].x,
+        dimPts[1].y - dimPts[0].y
+      );
+      host.setBumpScaleForSpan(sceneSpan);
+      cloudPoints = collectCloudPoints(host.group, dimPts, 6);
 
       if (state.viewMode === "3d") render3D();
     }
 
     function render3D() {
-      if (!webglOk || !fitBox || !lastSolved || state.viewMode !== "3d") return;
+      if (!host.ok || !cloudPoints.length || !lastSolved || state.viewMode !== "3d") return;
       const w = Math.max(140, vpStage.clientWidth);
       const h = Math.max(140, vpStage.clientHeight);
-      renderer.setSize(w, h, false);
-
-      const spanX = fitBox.max.x - fitBox.min.x;
-      const spanY = fitBox.max.y - fitBox.min.y;
-      const spanZ = Math.max(fitBox.max.z - fitBox.min.z, spanX * 0.5);
-      const aspect = w / h;
-      const fH = Math.max(spanY * 1.05, (spanX * 1.05) / aspect);
-      const fW = fH * aspect;
-
-      cam.left = -fW * 0.5;
-      cam.right = fW * 0.5;
-      cam.top = fH * 0.5;
-      cam.bottom = -fH * 0.5;
-      cam.near = -Math.max(spanX, spanY, spanZ) * 8;
-      cam.far = Math.max(spanX, spanY, spanZ) * 8;
-
-      // Строго зафіксований фронтальний вид без обертання
-      const dist = Math.max(spanX, spanY) * 2.5;
-      cam.position.set(target.x, target.y, target.z + dist);
-      cam.lookAt(target);
-      cam.updateProjectionMatrix();
-
-      renderer.clear();
-      renderer.render(scene, cam);
+      // Строго зафіксований фронтальний вид без обертання (pad = 1.04)
+      const res = host.renderOrtho(w, h, cloudPoints, { yaw: 0, pitch: 0, zoom: 1.0, pad: 1.04 });
+      if (!res) return;
 
       const unit = getGlobalState().unit;
-      vpSvg3d.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      vpSvg3d.setAttribute("viewBox", `0 0 ${res.w} ${res.h}`);
       vpSvg3d.innerHTML = buildDimOverlaySVG(
         lastSolved,
         unit,
-        (x, y, z) => {
-          const p = new THREE.Vector3(x, y, z).project(cam);
-          return [(p.x * 0.5 + 0.5) * w, (-p.y * 0.5 + 0.5) * h];
-        },
+        (x, y, z) => host.projectPoint(new THREE.Vector3(x, y, z), res.w, res.h),
         false,
         true
       );
@@ -619,7 +548,7 @@ export const wElbowModule = {
       }
 
       toggleViewBtn.classList.toggle("is-2d", is2D);
-      vpCanvas.classList.toggle("hidden", is2D);
+      host.canvas.classList.toggle("hidden", is2D);
       vpSvg3d.classList.toggle("hidden", is2D);
       vpSvg2d.classList.toggle("hidden", !is2D);
       vpHint.textContent = is2D ? "2D креслення · натисни іконку дуг для 3D-вигляду" : "";
@@ -632,7 +561,11 @@ export const wElbowModule = {
       }
     }
 
-    // ── Події інтерфейсу ──
+    host.attach(vpStage, {
+      satinRepeat: [2.0, 3.2],
+      onRestored: render3D
+    });
+
     angSlider.addEventListener("input", e => {
       state.angle = parseFloat(e.target.value);
       updateUI();
@@ -704,7 +637,6 @@ export const wElbowModule = {
 
     const unsubGlobal = subscribeGlobalState(() => updateUI());
 
-    init3D();
     updateUI();
     const rafId = requestAnimationFrame(() => updateUI());
 
@@ -713,11 +645,7 @@ export const wElbowModule = {
         cancelAnimationFrame(rafId);
         unsubGlobal();
         window.removeEventListener("resize", onResize);
-        clearAndDisposeGroup(group);
-        disposeMaterials(mats);
-        if (satin) satin.dispose();
-        if (envWrap) envWrap.dispose();
-        if (rendererWrap) rendererWrap.dispose();
+        host.detach();
       }
     };
   }

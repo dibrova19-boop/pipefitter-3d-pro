@@ -3,7 +3,7 @@ import { clamp } from "../data/pipeDatabase.js";
 
 /**
  * Процедурна 3-канальна текстура м'якого поперечного сатину (512×512).
- * 1-в-1 із затверджених еталонів 01 та 02, адаптована під сучасний Three.js (SRGBColorSpace).
+ * Єдиний стандарт проєкту з SRGBColorSpace та anisotropy <= 8.
  */
 export function createSatinMetalTextures(maxAniso = 4, repeatU = 1.6, repeatV = 1.55) {
   const w = 512;
@@ -96,6 +96,11 @@ export function createSatinMetalTextures(maxAniso = 4, repeatU = 1.6, repeatV = 
     colorTex,
     roughTex,
     bumpTex,
+    setRepeat(u, v) {
+      colorTex.repeat.set(u, v);
+      roughTex.repeat.set(u, v);
+      bumpTex.repeat.set(u, v);
+    },
     dispose() {
       colorTex.dispose();
       roughTex.dispose();
@@ -105,7 +110,7 @@ export function createSatinMetalTextures(maxAniso = 4, repeatU = 1.6, repeatV = 
 }
 
 /**
- * М'яка студійна envMap (equirectangular -> PMREM), ідентична еталонам 01 і 02.
+ * М'яка розсіяна студійна envMap (equirectangular -> PMREM).
  */
 export function createStudioEnvironment(renderer) {
   try {
@@ -152,26 +157,29 @@ export function createStudioEnvironment(renderer) {
 }
 
 /**
- * Єдине студійне освітлення (ключ зверху-зліва, fill, rim, hemisphere).
- * У Three.js r155+ фізичні одиниці масштабують інтенсивність без legacy-множника PI,
- * тому застосовуємо коефіцієнт еквівалентності, щоб яскравість збігалася з еталоном r128.
+ * Єдине студійне освітлення (Unified Studio Lighting Direction):
+ * - Hemisphere (0xf1f5f9, 0x1e293b, 0.90)
+ * - Key (0xf8fafc, 1.08) from top-left-front (-0.38, +0.53, +0.76)
+ * - Fill (0xcbd5e1, 0.58) from right-front (+0.66, +0.25, +0.71)
+ * - Rim (0xfef3c7, 0.34) from bottom-right-front (+0.35, -0.74, +0.57)
  */
-export function addStudioLights(scene, posScale = 1.0) {
+export function addStudioLights(scene, radius = 1200) {
+  // Компенсація фізичного освітлення Three.js r155+ для 1:1 відповідності експозиції r128
   const LIGHT_MULT = 2.6;
 
   const hemi = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.90 * LIGHT_MULT);
   scene.add(hemi);
 
   const key = new THREE.DirectionalLight(0xf8fafc, 1.08 * LIGHT_MULT);
-  key.position.set(-560 * posScale, 790 * posScale, 1120 * posScale);
+  key.position.set(-0.38 * radius, 0.53 * radius, 0.76 * radius);
   scene.add(key);
 
   const fill = new THREE.DirectionalLight(0xcbd5e1, 0.58 * LIGHT_MULT);
-  fill.position.set(790 * posScale, 300 * posScale, 860 * posScale);
+  fill.position.set(0.66 * radius, 0.25 * radius, 0.71 * radius);
   scene.add(fill);
 
   const rim = new THREE.DirectionalLight(0xfef3c7, 0.34 * LIGHT_MULT);
-  rim.position.set(260 * posScale, -560 * posScale, 430 * posScale);
+  rim.position.set(0.35 * radius, -0.74 * radius, 0.57 * radius);
   scene.add(rim);
 
   return { hemi, key, fill, rim };
@@ -179,25 +187,25 @@ export function addStudioLights(scene, posScale = 1.0) {
 
 /**
  * Фабрика затверджених суцільних металевих матеріалів UA зі масштабованим bumpScale.
- * sceneSpan — характерний габарит сцени (для DN15 ~80, для збірки w-stype ~690).
+ * Відповідає Anti-Frankenstein Unification Contract.
  */
 export function createUAMaterials(satin, sceneSpan = 688) {
   const mainBump = Math.max(0.06, 0.0032 * sceneSpan);
   const bevelBump = Math.max(0.03, 0.00172 * sceneSpan);
 
-  const mats = {
-    // Пряма труба: сатинова сталь #d0d9e4
+  return {
+    // Straight Pipe (Satin Steel): високий контраст проти яскравих фасок
     pipe: new THREE.MeshStandardMaterial({
-      color: 0xd0d9e4,
+      color: 0xb8c4d2,
       map: satin.colorTex,
-      metalness: 0.44,
+      metalness: 0.46,
       roughness: 0.58,
       roughnessMap: satin.roughTex,
       bumpMap: satin.bumpTex,
       bumpScale: mainBump,
-      envMapIntensity: 0.64
+      envMapIntensity: 0.60
     }),
-    // Нижній / робочий відвід: золотисто-жовтий сатин #f4bc14
+    // Lower / Active Elbow (UA Yellow Satin)
     elbowBot: new THREE.MeshStandardMaterial({
       color: 0xf4bc14,
       map: satin.colorTex,
@@ -208,7 +216,7 @@ export function createUAMaterials(satin, sceneSpan = 688) {
       bumpScale: mainBump,
       envMapIntensity: 0.62
     }),
-    // Верхній / відрізний відвід: кобальтово-синій сатин #1a7ae8
+    // Upper / Cutoff Elbow (UA Blue Satin, solid opaque)
     elbowTop: new THREE.MeshStandardMaterial({
       color: 0x1a7ae8,
       map: satin.colorTex,
@@ -219,16 +227,16 @@ export function createUAMaterials(satin, sceneSpan = 688) {
       bumpScale: mainBump,
       envMapIntensity: 0.62
     }),
-    // Зварні фаски 37.5°: шліфований світлий метал #dce4ee
+    // Machined 37.5° Weld Bevel (чіткий відблиск шліфованої фаски)
     bevel: new THREE.MeshStandardMaterial({
-      color: 0xdce4ee,
+      color: 0xf2f7fc,
       map: satin.colorTex,
-      metalness: 0.48,
-      roughness: 0.44,
+      metalness: 0.52,
+      roughness: 0.30,
       roughnessMap: satin.roughTex,
       bumpMap: satin.bumpTex,
       bumpScale: bevelBump,
-      envMapIntensity: 0.72
+      envMapIntensity: 0.94
     }),
     // Торцеві кільця (притуплення фаски)
     rim: new THREE.MeshStandardMaterial({
@@ -255,8 +263,6 @@ export function createUAMaterials(satin, sceneSpan = 688) {
     tubeG: new THREE.MeshBasicMaterial({ color: 0x22c55e }),
     tubeB: new THREE.MeshBasicMaterial({ color: 0x2563eb })
   };
-
-  return mats;
 }
 
 /**

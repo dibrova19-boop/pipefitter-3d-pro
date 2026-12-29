@@ -3,6 +3,7 @@ import "./styles/modals.css";
 import "./styles/sciCalc.css";
 
 import { initRouter, registerModule, navigate } from "./core/router.js";
+import { createViewportHost } from "./cad/viewportHost.js";
 import { createPipeDbModal } from "./ui/pipeDbModal.js";
 import { createSciCalc } from "./ui/sciCalc.js";
 import { createHelpModal } from "./ui/helpModal.js";
@@ -15,11 +16,14 @@ function boot() {
   const appRoot = document.getElementById("app");
   const modalRoot = document.getElementById("modal-root");
 
+  // Єдиний спільний 3D CAD Host (EXACTLY ONE WebGLRenderer на весь додаток)
+  const viewportHost = createViewportHost();
   const pipeDbModal = createPipeDbModal(modalRoot);
   const sciCalc = createSciCalc(modalRoot);
   const helpModal = createHelpModal(modalRoot);
 
   initRouter(appRoot, {
+    viewportHost,
     pipeDbModal,
     sciCalc,
     helpModal
