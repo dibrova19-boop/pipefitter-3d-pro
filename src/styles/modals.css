@@ -1,0 +1,483 @@
+/* =========================================================================
+   Спільні модальні вікна: Інтерактивна база труб, Довідка (?), Точний кут
+   ========================================================================= */
+
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(5, 9, 17, 0.78);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-bg.open {
+  display: flex;
+}
+.modal-bg.center {
+  align-items: center;
+  padding: 14px;
+}
+
+/* ── ІНТЕРАКТИВНА БАЗА ТРУБ І ВІДВОДІВ ── */
+.db-sheet {
+  width: 100%;
+  max-width: 520px;
+  height: 88dvh;
+  max-height: 88vh;
+  background: #0a101d;
+  border-top: 2px solid #f59e0b;
+  border-radius: 18px 18px 0 0;
+  padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.db-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.db-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #f59e0b;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+.db-title::before {
+  content: "";
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: #f59e0b;
+}
+
+.db-std-row {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.seg-pill-wrap {
+  display: flex;
+  background: #131c2e;
+  border: 1px solid #26354d;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-pill-wrap.grow {
+  flex: 1;
+}
+
+.seg-sm {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.seg-sm.active {
+  background: #2589e8;
+  color: #ffffff;
+}
+
+.db-rad-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 0.95fr;
+  gap: 4px;
+  background: #111929;
+  border: 1px solid #24334a;
+  border-radius: 10px;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.rad-tab {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 8px 3px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+}
+.rad-tab.active {
+  background: #f59e0b;
+  color: #0b1120;
+  font-weight: 900;
+}
+
+.db-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.db-search-row {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.db-search-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.db-search-ico {
+  position: absolute;
+  left: 10px;
+  font-size: 13px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.db-search-inp {
+  width: 100%;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid #2f425c;
+  background: #070b14;
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 10px 0 32px;
+  outline: none;
+}
+.db-search-inp:focus {
+  border-color: #2589e8;
+}
+
+.db-clear-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid #2f425c;
+  background: #131c2e;
+  color: #cbd5e1;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.db-mat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.mat-pill {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #28384f;
+  background: #101827;
+  color: #cbd5e1;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mat-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.mat-pill.active.m-all {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #f8fafc;
+}
+.mat-pill.active.m-carbon {
+  background: #f59e0b;
+  color: #0f172a;
+  border-color: #f59e0b;
+}
+.mat-pill.active.m-ss {
+  background: #6366f1;
+  color: #ffffff;
+  border-color: #818cf8;
+}
+.mat-pill.active.m-cu {
+  background: #10b981;
+  color: #0f172a;
+  border-color: #34d399;
+}
+
+.db-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 10px;
+  border: 1px solid #1f2d42;
+  background: #0d1422;
+  overscroll-behavior-y: contain;
+}
+
+.db-thead {
+  display: grid;
+  grid-template-columns: 0.78fr 1.4fr 0.85fr 0.92fr;
+  padding: 9px 10px;
+  background: #152035;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #f59e0b;
+  text-transform: uppercase;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid #263750;
+}
+
+.db-row {
+  display: grid;
+  grid-template-columns: 0.78fr 1.4fr 0.85fr 0.92fr;
+  align-items: center;
+  padding: 10px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  gap: 4px;
+}
+.db-row.carbon {
+  border-left: 4px solid var(--accent-amber);
+}
+.db-row.ss {
+  border-left: 4px solid var(--accent-inox);
+}
+.db-row.cu {
+  border-left: 4px solid var(--accent-cuni);
+}
+.db-row:active {
+  background: rgba(37, 137, 232, 0.25);
+}
+.db-row.selected {
+  background: rgba(37, 137, 232, 0.18);
+}
+
+.db-dn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+.db-std-txt {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db-od {
+  font-weight: 800;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.db-val-pill {
+  background: #1b273b;
+  border: 1px solid #2b3e5a;
+  color: #f8fafc;
+  font-weight: 800;
+  font-size: 11.5px;
+  text-align: center;
+  padding: 5px 4px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.manual-box {
+  padding: 12px;
+  background: #111b2b;
+  border: 1px solid #2a3c57;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.manual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.m-inp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.m-inp-wrap label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.m-inp {
+  height: 40px;
+  border-radius: 9px;
+  border: 1.5px solid #354965;
+  background: #070b14;
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  padding: 0 10px;
+  outline: none;
+  width: 100%;
+}
+.m-inp:focus {
+  border-color: #2589e8;
+}
+
+.btn-pri {
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #3898f5 0%, #1976d2 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(25, 118, 210, 0.35);
+  padding: 0 20px;
+}
+.btn-pri:active {
+  transform: scale(0.97);
+}
+
+/* ── ДОВІДКА (?) ── */
+.help-dialog {
+  width: 100%;
+  max-width: 440px;
+  max-height: 86vh;
+  background: #141e2e;
+  border: 1.5px solid #2b3c56;
+  border-radius: 18px;
+  padding: 18px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.help-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.help-scroll {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #e2e8f0;
+}
+
+.help-sec-hdr {
+  font-size: 13px;
+  font-weight: 900;
+  color: #f8fafc;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 4px;
+}
+
+.help-item b.amber {
+  color: #f5b041;
+}
+
+.help-formula {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #4aa3ff;
+  display: block;
+  margin-top: 2px;
+}
+
+.help-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* ── МІНІ-МОДАЛКА ТОЧНОГО КУТА ── */
+.ang-dialog {
+  width: 100%;
+  max-width: 310px;
+  background: #141e2e;
+  border: 1.5px solid #354965;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+}
+
+.quick-angs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.qa-btn {
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid #354965;
+  background: #1b283b;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qa-btn:active {
+  background: #2589e8;
+  color: #fff;
+}

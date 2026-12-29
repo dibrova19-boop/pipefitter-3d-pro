@@ -1,0 +1,244 @@
+/* =========================================================================
+   Повноекранний науковий калькулятор (делікатні прозорі синьо-жовті тони UA)
+   1-в-1 із затвердженого еталона 01_w-stype_pilot.html
+   ========================================================================= */
+
+.calc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background:
+    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(0, 87, 183, 0.28) 0%, rgba(0, 87, 183, 0) 75%),
+    radial-gradient(ellipse 90% 48% at 50% 100%, rgba(255, 192, 0, 0.22) 0%, rgba(255, 192, 0, 0) 75%),
+    linear-gradient(180deg, #132033 0%, #172334 47%, #1e2329 54%, #23211a 100%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+.calc-overlay.open {
+  display: flex;
+}
+
+.calc-shell {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  gap: 10px;
+}
+
+.calc-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.calc-brand {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #e2e8f0;
+}
+
+.calc-brand .ua-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #0057b7 50%, #ffc000 50%);
+  box-shadow: 0 0 8px rgba(0, 87, 183, 0.45);
+  display: inline-block;
+}
+
+.calc-lcd {
+  flex: 1;
+  min-height: 112px;
+  max-height: 210px;
+  border-radius: 14px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 87, 183, 0.14) 0%,
+      rgba(0, 87, 183, 0.06) 47%,
+      rgba(255, 192, 0, 0.08) 53%,
+      rgba(255, 192, 0, 0.18) 100%
+    ),
+    linear-gradient(180deg, #e5eff9 0%, #dde6ef 50%, #eceadd 100%);
+  border: 2.5px solid rgba(14, 24, 38, 0.92);
+  box-shadow:
+    inset 0 4px 10px rgba(15, 23, 42, 0.24),
+    0 0 0 1px rgba(96, 165, 250, 0.18),
+    0 4px 16px rgba(0, 0, 0, 0.28);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  overflow: hidden;
+  position: relative;
+}
+
+.calc-lcd::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 87, 183, 0.55) 0%,
+    rgba(0, 87, 183, 0.55) 50%,
+    rgba(255, 192, 0, 0.65) 50%,
+    rgba(255, 192, 0, 0.65) 100%
+  );
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.calc-lcd-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #3b4f6b;
+}
+
+.calc-lcd-expr {
+  width: 100%;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  min-height: 18px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.calc-lcd-val {
+  width: 100%;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 800;
+  color: #102038;
+  line-height: 1.1;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-pad-fn {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.calc-pad-num {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.ckey {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(147, 197, 253, 0.14);
+  background: linear-gradient(180deg, rgba(44, 65, 96, 0.68) 0%, rgba(30, 44, 66, 0.78) 100%);
+  color: #f1f5f9;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(4px);
+  user-select: none;
+}
+.ckey:active {
+  transform: scale(0.95);
+}
+
+.ckey .sub {
+  font-size: 9px;
+  font-weight: 800;
+  color: #ffd046;
+  margin-bottom: 1px;
+}
+
+.ckey.shift {
+  border: 1.6px solid rgba(255, 192, 0, 0.78);
+  background: linear-gradient(180deg, rgba(255, 192, 0, 0.14) 0%, rgba(255, 192, 0, 0.06) 100%);
+  color: #ffd046;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ckey.shift.on {
+  background: linear-gradient(180deg, #ffc826 0%, #d99b00 100%);
+  color: #0f172a;
+}
+
+.ckey.red {
+  background: linear-gradient(180deg, rgba(216, 75, 70, 0.88) 0%, rgba(176, 46, 42, 0.92) 100%);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.ckey.white {
+  height: 48px;
+  background: linear-gradient(180deg, rgba(245, 248, 252, 0.93) 0%, rgba(226, 232, 236, 0.88) 100%);
+  border-color: rgba(255, 255, 255, 0.62);
+  color: #0f172a;
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.ckey.blue {
+  height: 48px;
+  background: linear-gradient(180deg, rgba(0, 108, 218, 0.86) 0%, rgba(0, 74, 158, 0.92) 100%);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #ffffff;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.ckey.ans {
+  height: 46px;
+  font-size: 13px;
+  font-weight: 800;
+  border-color: rgba(255, 192, 0, 0.34);
+  background: linear-gradient(180deg, rgba(255, 192, 0, 0.16) 0%, rgba(168, 126, 18, 0.18) 100%);
+  color: #fde68a;
+}
+
+.ckey.eq {
+  height: 46px;
+  grid-column: span 3;
+  font-size: 22px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 96, 196, 0.84) 0%,
+    rgba(0, 87, 183, 0.78) 54%,
+    rgba(212, 160, 12, 0.72) 100%
+  );
+  border-color: rgba(255, 214, 74, 0.52);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}

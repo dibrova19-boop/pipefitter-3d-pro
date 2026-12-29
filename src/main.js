@@ -1,0 +1,40 @@
+import "./styles/theme.css";
+import "./styles/modals.css";
+import "./styles/sciCalc.css";
+
+import { initRouter, registerModule, navigate } from "./core/router.js";
+import { createPipeDbModal } from "./ui/pipeDbModal.js";
+import { createSciCalc } from "./ui/sciCalc.js";
+import { createHelpModal } from "./ui/helpModal.js";
+
+import { homeScreenModule } from "./tools/homeScreen.js";
+import { wStypeModule } from "./tools/wStypeTool.js";
+import { wElbowModule } from "./tools/wElbowTool.js";
+
+function boot() {
+  const appRoot = document.getElementById("app");
+  const modalRoot = document.getElementById("modal-root");
+
+  const pipeDbModal = createPipeDbModal(modalRoot);
+  const sciCalc = createSciCalc(modalRoot);
+  const helpModal = createHelpModal(modalRoot);
+
+  initRouter(appRoot, {
+    pipeDbModal,
+    sciCalc,
+    helpModal
+  });
+
+  // Реєстр екранів та затверджених модулів
+  registerModule(homeScreenModule);
+  registerModule(wStypeModule);
+  registerModule(wElbowModule);
+
+  navigate("home");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", boot, { once: true });
+} else {
+  boot();
+}
