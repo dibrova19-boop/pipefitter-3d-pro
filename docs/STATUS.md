@@ -1,0 +1,20 @@
+# PipeFitter 3D Pro — Статус проєкту та план етапів
+
+- **Поточна гілка:** `main` (старий код збережено в `legacy-backup`)
+- **Останній стабільний тег:** `v0.1-shell` (єдина мобільна оболонка Android `360×800`, локальні WOFF2 шрифти, 3 теми + Glove Mode, `IndexedDB` + JSON-бекап, `Bottom Sheet`, `#hud-alerts-stack`, 3D-сфера осей, суднобудівне меню, `viewportHost.js`, `w-stype`, `w-elbow`, `Vitest` 6/6)
+- **Наступний етап:** **ЕТАП 2 (`v0.2-offsets-welded`)** — інтеграція 7 решти базових/зварних 2D-модулів (`w-reducer-cut`, `w-s0`, `w-s0-z90`, `w-spool-*`, `w-turn90-*`).
+
+---
+
+## Дорожня карта етапів і Git-тегів
+
+| Етап / Тег | Зміст робіт | Критерій приймання | Статус |
+|---|---|---|---|
+| **Етап 0** | Дедуплікація 36 файлів -> 30 унікальних прототипів у `_legacy_prototypes/`, створення `docs/MODULE_AUDIT.md`, `ARCHITECTURE.md`, `DESIGN_SYSTEM.md`, `STATUS.md` | Аудит і план погоджені користувачем | **Виконано** |
+| **Етап 1 (`v0.1-shell`)** | Єдина мобільна оболонка Android (`360×800`), локальні WOFF2 шрифти (`Inter`, `JetBrains Mono`), 3 теми (`Dark Graphite`, `Light UA-CAD`, `Sunlight`) + `Glove Mode`, суднобудівне головне меню (без «Опалення»), `⚙ Налаштування`, `💾 IndexedDB + JSON backup`, `#hud-alerts-stack`, `Bottom Sheet` із Android-рисочкою, 3D-сфера осей (без ViewCube), `docs/PROJECT_CONTEXT.txt` | `360×800` перевірка, 0 JS/WebGL помилок, тег `v0.1-shell` | **Виконано (`v0.1-shell`)** |
+| **Етап 2 (`v0.2-offsets-welded`)** | Інтеграція решти зварних 2D-модулів: `w-reducer-cut`, `w-s0`, `w-s0-z90`, `w-spool-alpha`, `w-spool-ah`, `w-turn90-alpha`, `w-turn90-ah` + повне покриття `Vitest` | Усі 9 базових/зварних 2D-модулів працюють на `viewportHost` + `calcLayout`, `Vitest` PASS, тег `v0.2-offsets-welded` | Очікує |
+| **Етап 3 (`v0.3-bent-and-rolling`)** | Інтеграція 6 гнутих 2D-обводів (`b-spool-*`, `b-z90-*`, `b-turn90-*`) та всіх 7 просторових 3D Rolling (`w-roll-par-*`, `w-roll-up-*`, `w-roll-side-*`, `b-roll-par-alpha`) + контрольні тести `Vitest` | Усі 13 модулів із `fitOrthoToPoints` і 3D-кубом `A×H×B`, контрольні точки DN200/DN100 PASS, тег `v0.3-bent-and-rolling` | Очікує |
+| **Етап 4 (`v0.4-branches-miter`)** | Інтеграція врізок і сегментного відводу (`w-branch-pipe`, `w-branch-elbow`, `w-miter`) + спільний генератор розгорток і друку 1:1 A4 (`100.0 мм` лінійка) | Коректні 3D-перетини, V-фаски 37.5°, друк 1:1, `Vitest` PASS, тег `v0.4-branches-miter` | Очікує |
+| **Етап 5 (`v0.5-shipbuilding-refs`)** | Інтеграція суднобудівних довідників: Фланцевий вузол (`ref-flange`), Труби/Відводи/Заглушки (`ref-pipes-elbows`), Трійники/Переходи (`ref-tees-reducers`), Різьби та ключі (`ref-threads-wrenches`) | 3D-моделі + SVG-розміри + суднобудівна база без «Опалення», тег `v0.5-shipbuilding-refs` | Очікує |
+| **Етап 6 (`v0.6-module5`)** | Інтеграція **Модуля №5** (3D-траса · Пачка · Відводи) + реалізація всіх 3 незавершених блоків ТЗ §5.Б: (1) `2. Габарити` (`👁 3D-бокс`, коридор, `⤢ Підігнати трасу` тапом по 3D + `↺ Відкатити`), (2) валідація вивороту внутрішніх труб (`⚡ Виправити`) + 3D-колізії гілок (`AABB -> dist < OD`), (3) автоподіл труби при `minY < 0` + модалка гідравлічної муфти `L_gap` + 3D-модель муфти + `Обидві / Ч1 / Ч2` | Інженерні тести пачки `9×8`, підгін (`StepAudit < 0.01 мм`), автоподіл з обох боків PASS, `360×800` перевірка, тег `v0.6-module5` | Очікує |
+| **Етап 7 (`v0.7-capacitor-android`)** | Ініціалізація `Capacitor 8` (`@capacitor/core@^8.6.1`), конфігурація Android 16 (API 36), edge-to-edge, офлайн-аудит і фінальна збірка | Чистий `npm run build` + `cap sync android`, фінальний тег `v0.7-capacitor-android` | Очікує |

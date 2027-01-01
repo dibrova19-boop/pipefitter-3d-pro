@@ -1,0 +1,3047 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>PipeFitter 3D Pro — Врізка в пряму трубу</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap');
+
+  :root {
+    --bg-main: #0a101d;
+    --bg-card: #111a2e;
+    --bg-card-2: #182338;
+    --border-card: #223250;
+    --inp-bg: linear-gradient(180deg, #e8eef5 0%, #cfd9e5 100%);
+    --inp-border: #9db0c7;
+    --inp-text: #0f172a;
+    --text-main: #f1f5f9;
+    --text-sub: #94a3b8;
+    --accent-blue: #1565c0;
+    --accent-sky: #38bdf8;
+    --accent-yellow: #f2b705;
+    --accent-amber: #f59e0b;
+    --vp-halo: #0a101d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 440px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 84px);
+    gap: 8px;
+  }
+
+  /* ── 1. КОМПАКТНА ШАПКА ── */
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: calc(env(safe-area-inset-top, 0px) + 5px) 0 5px;
+    background: rgba(10, 16, 29, 0.94);
+    backdrop-filter: blur(10px);
+  }
+  .top-title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main);
+    text-align: center;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .round-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1.5px solid #2b4266;
+    background: linear-gradient(180deg, #182338 0%, #111a2e 100%);
+    color: #e2e8f0;
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+  }
+  .round-btn:active { transform: scale(0.94); border-color: var(--accent-sky); }
+
+  /* ── 2. УЩІЛЬНЕНА КАРТКА КЕРУВАННЯ ── */
+  .ctrl-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-card);
+    border-radius: 14px;
+    padding: 8px 9px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+
+  .pipes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .pipe-col { display: flex; flex-direction: column; min-width: 0; }
+  .fld-lbl {
+    font-size: 10.2px;
+    font-weight: 700;
+    color: #cbd5e1;
+    padding-left: 2px;
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .fld-lbl .sub-std {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--accent-sky);
+  }
+
+  .pipe-trigger-btn {
+    width: 100%;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--inp-bg);
+    border: 1.5px solid var(--inp-border);
+    color: var(--inp-text);
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.78), 0 2px 5px rgba(0, 0, 0, 0.25);
+    text-align: left;
+  }
+  .pipe-trigger-btn:active { transform: scale(0.99); border-color: var(--accent-sky); }
+  .pipe-trig-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .mat-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.25);
+  }
+  .pipe-trig-main {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.6px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .trig-chev {
+    font-size: 13px;
+    font-weight: 900;
+    color: #334155;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  /* Компактні повзунки */
+  .slider-block { display: flex; flex-direction: column; gap: 1px; }
+  .slider-block.is-disabled { opacity: 0.48; }
+  .slider-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .slider-edge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-sub);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .slider-center-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.6px;
+    font-weight: 800;
+    color: #4aa3ff;
+    padding: 0 6px;
+    border-radius: 7px;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .slider-center-btn:active { background: rgba(74, 163, 255, 0.14); }
+  .slider-sub-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 1.5px solid #2b4266;
+    background: linear-gradient(180deg, #182338 0%, #111a2e 100%);
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .step-btn:active { transform: scale(0.92); border-color: var(--accent-sky); color: #ffffff; }
+  .step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .slider-track-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 22px;
+    display: flex;
+    align-items: center;
+  }
+  .center-tick {
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    bottom: 2px;
+    width: 2px;
+    transform: translateX(-50%);
+    background: #f2b705;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.9;
+  }
+  .cad-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #dde5ee 0%, #f1f5f9 55%, #cbd5e1 100%);
+    border: 1px solid #94a3b8;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.32);
+    outline: none;
+    position: relative;
+    z-index: 1;
+  }
+  .cad-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 16px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+    border: 2px solid #93c5fd;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    position: relative;
+    z-index: 3;
+  }
+  .cad-slider::-moz-range-thumb {
+    width: 26px;
+    height: 16px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+    border: 2px solid #93c5fd;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+
+  /* Дворівневе інженерне попередження по куту α */
+  .angle-warn {
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 10.6px;
+    font-weight: 700;
+    line-height: 1.35;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .angle-warn.is-amber {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid #f59e0b;
+    color: #fde68a;
+  }
+  .angle-warn.is-red {
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid #ef4444;
+    color: #fecaca;
+  }
+
+  /* ── 3. ФІКСОВАНИЙ ЦЕНТРОВАНИЙ 3D / 2D В'ЮПОРТ (~350px) ── */
+  .vp-panel {
+    position: relative;
+    height: 350px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 50% 54%, #152136 0%, #0e1728 65%, #0a101d 100%);
+    border: 1.5px solid var(--border-card);
+    overflow: hidden;
+    box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.38);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vp-hud-bar {
+    position: relative;
+    z-index: 12;
+    padding: 8px 82px 2px 10px;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+  .hud-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.2px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  }
+  .hud-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    line-height: 1.28;
+  }
+  .hud-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  .toggle-mode-btn {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    z-index: 16;
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 9px;
+    border: 1.5px solid #2e486f;
+    background: linear-gradient(180deg, #182338 0%, #111a2e 100%);
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+  }
+  .toggle-mode-btn:active { transform: scale(0.94); }
+  .toggle-mode-btn.is-2d { border-color: var(--accent-sky); color: var(--accent-sky); }
+
+  .vp-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+  #vp-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #vp-canvas:active { cursor: grabbing; }
+  #vp-svg-3d, #vp-svg-2d {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+  #vp-svg-3d { z-index: 6; }
+  #vp-svg-2d { z-index: 7; }
+  .hidden { display: none !important; }
+
+  .vp-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    transform: translateX(-50%);
+    z-index: 12;
+    pointer-events: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 9.8px;
+    font-weight: 600;
+    color: rgba(148, 163, 184, 0.72);
+    white-space: nowrap;
+  }
+
+  /* Чисті плаваючі цифри розмітки БЕЗ табличок/рамок */
+  .dim-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    paint-order: stroke;
+    stroke: var(--vp-halo);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+  }
+
+  /* ── 4. РЕЗУЛЬТАТИ, ВКЛАДКИ, РОЗГОРТКА ТА ОТВІР ── */
+  .patterns-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .flow-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-card);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.6px;
+    font-weight: 800;
+    line-height: 1.48;
+    color: #f1f5f9;
+    font-variant-numeric: tabular-nums;
+  }
+  .flow-summary .c-yellow { color: var(--accent-yellow); }
+  .flow-summary .c-sky { color: var(--accent-sky); }
+  .flow-summary .c-muted { color: #cbd5e1; font-weight: 700; font-size: 11.8px; }
+
+  .flow-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-card);
+  }
+  .flow-tab-btn {
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #cbd5e1;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.8px;
+    font-weight: 800;
+    padding: 10px 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .flow-tab-btn.active {
+    background: linear-gradient(180deg, #3294f2 0%, #1976d2 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(25, 118, 210, 0.38);
+  }
+
+  .pipe-steps-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-card);
+    border-radius: 14px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12.6px;
+    line-height: 1.45;
+    color: #e2e8f0;
+  }
+  .pipe-steps-card b { color: #ffffff; }
+  .pipe-step-row { display: flex; align-items: flex-start; }
+  .st-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.2);
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    color: var(--accent-sky);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 900;
+    margin-right: 8px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .pat-section { display: flex; flex-direction: column; gap: 10px; }
+  .pat-sec-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+  }
+  .pat-sec-title h2 {
+    font-size: 13.6px;
+    font-weight: 900;
+    color: #f8fafc;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .pat-sec-title span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--accent-yellow);
+    white-space: nowrap;
+  }
+
+  .pat-graph-frame {
+    width: 100%;
+    border-radius: 14px;
+    background: #0d1524;
+    border: 1.5px solid var(--border-card);
+    padding: 9px 6px 7px;
+    overflow: hidden;
+  }
+  .pat-graph-frame svg { width: 100%; height: auto; display: block; }
+
+  .pat-table-card {
+    width: 100%;
+    border-radius: 14px;
+    background: #0d1524;
+    border: 1.5px solid var(--border-card);
+    overflow: hidden;
+  }
+  .pat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pat-table thead th {
+    padding: 10px 8px;
+    background: var(--bg-card-2);
+    color: #93c5fd;
+    font-size: 11.8px;
+    font-weight: 900;
+    text-align: left;
+    border-bottom: 1.5px solid #243b5e;
+  }
+  .pat-table thead th.num, .pat-table tbody td.num { text-align: right; }
+  .pat-table tbody tr:nth-child(even) { background: rgba(148, 163, 184, 0.05); }
+  .pat-table tbody td {
+    padding: 9px 8px;
+    color: #f1f5f9;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    vertical-align: middle;
+  }
+  .pat-table tbody tr:last-child td { border-bottom: none; }
+  .pat-table tbody td.p-code { color: #93c5fd; font-weight: 800; width: 40px; padding-right: 2px; }
+  .pat-table tbody td.p-val { color: #f8fafc; font-weight: 800; }
+  .pat-table tbody td.h-code { color: #94a3b8; font-weight: 800; font-size: 12px; text-align: right; width: 36px; padding-right: 4px; }
+  .pat-table tbody td.h-val { color: var(--accent-yellow); font-weight: 800; }
+  .pat-table tbody td.tot-val { color: #ffffff; font-weight: 900; font-size: 15px; }
+
+  .cardinal-tag {
+    display: block;
+    width: fit-content;
+    margin-top: 2px;
+    font-family: 'Inter', sans-serif;
+    font-size: 9.8px;
+    font-weight: 800;
+    padding: 1.5px 5px;
+    border-radius: 5px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    color: #93c5fd;
+  }
+
+  /* ── 5. ПЛАВАЮЧА КНОПКА ДРУКУ 1:1 ── */
+  .print-fab {
+    position: fixed;
+    right: max(14px, calc((100vw - 440px) / 2 + 14px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    z-index: 60;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 2px solid #fde047;
+    background: linear-gradient(180deg, #f2b705 0%, #d97706 100%);
+    color: #0a101d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(217, 119, 6, 0.45), 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+  .print-fab:active { transform: scale(0.92); }
+
+  /* ── 6. МОДАЛЬНІ ВІКНА ТА ІНТЕРАКТИВНА БАЗА ТРУБ ── */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(4, 9, 18, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-bg.sheet-mode { align-items: flex-end; padding: 0; }
+
+  .db-sheet {
+    width: 100%;
+    max-width: 440px;
+    height: 92dvh;
+    background: #0d1524;
+    border-top: 1.5px solid #2b456b;
+    border-left: 1px solid var(--border-card);
+    border-right: 1px solid var(--border-card);
+    border-radius: 20px 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.72);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .db-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px 10px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-card);
+    flex-shrink: 0;
+  }
+  .db-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #f8fafc;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .db-controls {
+    padding: 10px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #10192b;
+    border-bottom: 1px solid var(--border-card);
+    flex-shrink: 0;
+  }
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-card);
+    border-radius: 11px;
+    padding: 3px;
+  }
+  .seg-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .seg-btn {
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #94a3b8;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 7px 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-btn.active {
+    background: linear-gradient(180deg, #3294f2 0%, #1976d2 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(25, 118, 210, 0.35);
+  }
+  .seg-btn.active-gold {
+    background: linear-gradient(180deg, #f2b705 0%, #d97706 100%);
+    color: #0a101d;
+  }
+
+  .mat-pills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .mat-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid #243b5e;
+    background: var(--bg-main);
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mat-pill.active {
+    border-color: #38bdf8;
+    background: rgba(21, 101, 192, 0.25);
+    color: #ffffff;
+  }
+
+  .db-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .db-search-ico {
+    position: absolute;
+    left: 11px;
+    font-size: 13px;
+    pointer-events: none;
+    opacity: 0.75;
+  }
+  .db-search {
+    width: 100%;
+    height: 38px;
+    border-radius: 10px;
+    border: 1.5px solid #263e63;
+    background: var(--bg-main);
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 32px 0 32px;
+    outline: none;
+  }
+  .db-search:focus { border-color: var(--accent-sky); }
+  .db-search-clr {
+    position: absolute;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .db-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #0a101d;
+  }
+  .db-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .db-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg-card-2);
+    color: #93c5fd;
+    font-size: 11.5px;
+    font-weight: 900;
+    padding: 10px 8px;
+    text-align: left;
+    border-bottom: 1.5px solid #284269;
+  }
+  .db-table thead th.r, .db-table tbody td.r { text-align: right; }
+  .db-table tbody tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    cursor: pointer;
+  }
+  .db-table tbody tr:active { background: rgba(56, 189, 248, 0.16); }
+  .db-table tbody tr.selected {
+    background: rgba(21, 101, 192, 0.28);
+    box-shadow: inset 3px 0 0 #38bdf8, inset -3px 0 0 #38bdf8;
+  }
+  .db-table tbody tr.disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+    background: rgba(15, 23, 42, 0.45);
+  }
+  .db-table tbody td {
+    padding: 11px 8px;
+    color: #f1f5f9;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .db-table tbody td.dn-col { color: #ffffff; font-weight: 900; }
+  .db-table tbody td.nps-col { color: #94a3b8; font-weight: 700; }
+  .db-table tbody td.od-col { color: #38bdf8; font-weight: 800; }
+  .db-table tbody td.w-col { color: #cbd5e1; font-size: 12px; }
+  .dis-badge {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .db-manual-pane {
+    flex: 1;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    background: #0a101d;
+  }
+
+  .dialog-box {
+    width: 100%;
+    max-width: 416px;
+    max-height: 90dvh;
+    background: var(--bg-card);
+    border: 1.5px solid #294166;
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68);
+  }
+  .dialog-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dialog-title { font-size: 16px; font-weight: 800; color: #f8fafc; }
+
+  .unit-seg {
+    display: flex;
+    background: var(--bg-main);
+    border: 1px solid #263d5e;
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .unit-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .unit-btn.active { background: var(--accent-blue); color: #ffffff; }
+
+  .sec-hdr {
+    font-size: 11px;
+    font-weight: 900;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 5px;
+  }
+  .m-field { display: flex; flex-direction: column; gap: 4px; }
+  .m-field label { font-size: 11.5px; font-weight: 700; color: #cbd5e1; }
+  .m-inp {
+    height: 42px;
+    border-radius: 10px;
+    border: 1.5px solid #2d466b;
+    background: var(--bg-main);
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 0 11px;
+    outline: none;
+    width: 100%;
+  }
+  .m-inp:focus { border-color: var(--accent-sky); }
+
+  .btn-pri {
+    height: 42px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #3898f5 0%, #1976d2 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0 16px;
+  }
+  .btn-pri:active { transform: scale(0.97); }
+  .btn-gold {
+    height: 38px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #f2b705 0%, #d97706 100%);
+    color: #0a101d;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    padding: 0 12px;
+  }
+  .btn-gold:active { transform: scale(0.97); }
+  .btn-sec {
+    height: 36px;
+    border: 1px solid #2f486e;
+    border-radius: 9px;
+    background: var(--bg-card-2);
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 14px;
+  }
+
+  /* Друк 1:1 */
+  .paper-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .paper-btn {
+    border: 1.5px solid #2d466b;
+    background: var(--bg-main);
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+  }
+  .paper-btn.active { border-color: var(--accent-yellow); background: rgba(242, 183, 5, 0.14); }
+  .paper-btn .p-name { font-size: 14px; font-weight: 900; }
+  .paper-btn .p-pages { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; color: var(--accent-yellow); }
+  .paper-btn .p-dim { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #94a3b8; }
+
+  .print-preview-wrap {
+    background: var(--bg-main);
+    border: 1px solid #223757;
+    border-radius: 12px;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .print-preview-grid {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scroll-snap-type: x mandatory;
+  }
+  .tile-thumb {
+    flex: 0 0 auto;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1.5px solid #64748b;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    scroll-snap-align: center;
+  }
+  .tile-thumb svg { display: block; width: min(72vw, 260px); max-height: 34dvh; height: auto; }
+  .tile-thumb span { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 800; color: #0f172a; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 250;
+    background: #111a2e;
+    border: 1.5px solid var(--accent-sky);
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 99px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  #print-root { display: none; }
+  @media print {
+    @page { margin: 0; }
+    html, body { width: auto !important; height: auto !important; overflow: visible !important; background: #ffffff !important; color: #000000 !important; }
+    #app, .print-fab, .modal-bg, .toast { display: none !important; }
+    #print-root { display: block !important; background: #ffffff !important; }
+    .print-page-sheet { page-break-after: always; break-after: page; margin: 0; padding: 0; overflow: hidden; background: #ffffff; }
+    .print-page-sheet:last-child { page-break-after: auto; break-after: auto; }
+    .print-page-sheet svg { display: block; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 1. КОМПАКТНА ШАПКА -->
+  <div class="top-bar">
+    <button class="round-btn" id="btn-reset" title="Скинути до DN150 / DN80 · 90° · H=300">×</button>
+    <div class="top-title">Врізка в пряму трубу</div>
+    <button class="round-btn" id="btn-help" title="Довідка та тести">?</button>
+  </div>
+
+  <!-- 2. УЩІЛЬНЕНА КАРТКА ВВОДУ (2 КОЛОНКИ ТРУБ + 4 КОМПАКТНІ ПОВЗУНКИ) -->
+  <div class="ctrl-card">
+    <div class="pipes-grid">
+      <div class="pipe-col">
+        <div class="fld-lbl">
+          <span>Магістраль D</span>
+          <span class="sub-std" id="lbl-main-sub">EN</span>
+        </div>
+        <button class="pipe-trigger-btn" id="btn-open-main-db" type="button" aria-label="Обрати основну трубу D">
+          <span class="pipe-trig-left">
+            <span class="mat-dot" style="background:#F2B705"></span>
+            <span class="pipe-trig-main" id="txt-main-pipe">DN150 Ø168,3</span>
+          </span>
+          <span class="trig-chev">⌄</span>
+        </button>
+      </div>
+
+      <div class="pipe-col">
+        <div class="fld-lbl">
+          <span>Патрубок d</span>
+          <span class="sub-std" id="lbl-branch-sub">EN</span>
+        </div>
+        <button class="pipe-trigger-btn" id="btn-open-branch-db" type="button" aria-label="Обрати патрубок d">
+          <span class="pipe-trig-left">
+            <span class="mat-dot" style="background:#1565C0"></span>
+            <span class="pipe-trig-main" id="txt-branch-pipe">DN80 Ø88,9</span>
+          </span>
+          <span class="trig-chev">⌄</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Повзунок 1: Центрований кут нахилу (15° ← 90° → 15°) -->
+    <div class="slider-block">
+      <div class="slider-hdr">
+        <span class="slider-edge">15° ←</span>
+        <button class="slider-center-btn" id="btn-edit-alpha" type="button" title="Ввести точний кут α">
+          <span id="lbl-alpha-val">α = 90,0° (прямо)</span>
+        </button>
+        <span class="slider-edge">→ 15°</span>
+      </div>
+      <div class="slider-row">
+        <button class="step-btn" id="btn-alpha-minus" type="button" aria-label="Нахил вліво">−</button>
+        <div class="slider-track-wrap">
+          <span class="center-tick" aria-hidden="true"></span>
+          <input class="cad-slider" id="alpha-slider" type="range" min="15" max="165" step="0.5" value="90" />
+        </div>
+        <button class="step-btn" id="btn-alpha-plus" type="button" aria-label="Нахил вправо">+</button>
+      </div>
+    </div>
+
+    <!-- Дворівнева плашка-попередження для гострих кутів (< 45° / < 30°) -->
+    <div class="angle-warn hidden" id="angle-warn" role="alert"></div>
+
+    <!-- Повзунок 2: Висота патрубка H -->
+    <div class="slider-block">
+      <div class="slider-hdr">
+        <span class="slider-edge" id="lbl-h-min">105</span>
+        <button class="slider-center-btn" id="btn-edit-h" type="button" title="Ввести точну висоту H">
+          <span id="lbl-h-val">H = 300 mm</span>
+        </button>
+        <span class="slider-edge" id="lbl-h-max">900</span>
+      </div>
+      <div class="slider-row">
+        <button class="step-btn" id="btn-h-minus" type="button" aria-label="Зменшити H">−</button>
+        <div class="slider-track-wrap">
+          <input class="cad-slider" id="h-slider" type="range" min="105" max="900" step="5" value="300" />
+        </div>
+        <button class="step-btn" id="btn-h-plus" type="button" aria-label="Збільшити H">+</button>
+      </div>
+    </div>
+
+    <!-- Повзунок 3: Зміщення осей e -->
+    <div class="slider-block" id="ecc-block">
+      <div class="slider-hdr">
+        <span class="slider-edge">0</span>
+        <button class="slider-center-btn" id="btn-edit-ecc" type="button" title="Ввести точне зміщення осей e">
+          <span id="lbl-ecc-val">Зміщення e = 0 mm</span>
+        </button>
+        <span class="slider-edge" id="lbl-ecc-max">39</span>
+      </div>
+      <div class="slider-row">
+        <button class="step-btn" id="btn-ecc-minus" type="button" aria-label="Зменшити зміщення e">−</button>
+        <div class="slider-track-wrap">
+          <input class="cad-slider" id="ecc-slider" type="range" min="0" max="39" step="1" value="0" />
+        </div>
+        <button class="step-btn" id="btn-ecc-plus" type="button" aria-label="Збільшити зміщення e">+</button>
+      </div>
+    </div>
+
+    <!-- Повзунок 4: Поділки n -->
+    <div class="slider-block">
+      <div class="slider-hdr">
+        <span class="slider-edge">8</span>
+        <div class="slider-center-btn" style="cursor:default">
+          <span id="lbl-n-val">n = 16</span>
+          <span class="slider-sub-tag" id="lbl-l-sub">(l = 17,46 mm)</span>
+        </div>
+        <span class="slider-edge">32</span>
+      </div>
+      <div class="slider-row">
+        <button class="step-btn" id="btn-n-minus" type="button" aria-label="Менше поділок">−</button>
+        <div class="slider-track-wrap">
+          <input class="cad-slider" id="n-slider" type="range" min="8" max="32" step="2" value="16" />
+        </div>
+        <button class="step-btn" id="btn-n-plus" type="button" aria-label="Більше поділок">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ФІКСОВАНИЙ ЦЕНТРОВАНИЙ 3D / 2D CAD-В'ЮПОРТ -->
+  <div class="vp-panel" id="vp-panel">
+    <div class="vp-hud-bar">
+      <div class="hud-list" id="hud-list"></div>
+    </div>
+    <button class="toggle-mode-btn" id="btn-toggle-view" type="button" title="Перемкнути 3D / 2D">3D ▸ 2D</button>
+    <div class="vp-stage" id="vp-stage">
+      <canvas id="vp-canvas"></canvas>
+      <svg id="vp-svg-3d"></svg>
+      <svg id="vp-svg-2d" class="hidden"></svg>
+      <div class="vp-hint" id="vp-hint">1 палець — обертання · 2× тап — центр</div>
+    </div>
+  </div>
+
+  <!-- 4. РЕЗУЛЬТАТИ, ВКЛАДКИ, РОЗГОРТКА ПАТРУБКА ТА ОТВІР У МАГІСТРАЛІ -->
+  <div class="patterns-flow" id="patterns-flow"></div>
+</div>
+
+<!-- ПЛАВАЮЧА КНОПКА ДРУКУ 1:1 -->
+<button class="print-fab" id="btn-print-fab" type="button" title="Друк / Експорт 1:1" aria-label="Друк 1:1">
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="6 9 6 2 18 2 18 9"/>
+    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+    <rect x="6" y="14" width="12" height="8"/>
+  </svg>
+</button>
+
+<div id="print-root"></div>
+
+<!-- ═══ ІНТЕРАКТИВНА БАЗА ТРУБ PIPEFITTER 3D PRO (DN15–DN600) ═══ -->
+<div class="modal-bg sheet-mode" id="pipe-db-modal">
+  <div class="db-sheet">
+    <div class="db-hdr">
+      <div class="db-title" id="db-modal-title">База труб — магістраль D</div>
+      <div class="unit-seg" id="db-unit-seg">
+        <button class="unit-btn active" type="button" data-db-unit="mm">mm</button>
+        <button class="unit-btn" type="button" data-db-unit="in">дюйм</button>
+      </div>
+      <button class="round-btn" id="db-close" type="button" style="width:32px;height:32px;font-size:15px">×</button>
+    </div>
+
+    <div class="db-controls">
+      <div class="seg-row" id="db-std-row">
+        <button class="seg-btn active" type="button" data-std="EN">EN</button>
+        <button class="seg-btn" type="button" data-std="ASME">ASME</button>
+        <button class="seg-btn" type="button" data-std="GOST">ГОСТ</button>
+      </div>
+
+      <div class="mat-pills" id="db-mat-row">
+        <button class="mat-pill active" type="button" data-mat="STEEL">
+          <span class="mat-dot" style="background:#F2B705"></span><span>СТАЛЬ</span>
+        </button>
+        <button class="mat-pill" type="button" data-mat="INOX">
+          <span class="mat-dot" style="background:#38bdf8"></span><span>INOX</span>
+        </button>
+        <button class="mat-pill" type="button" data-mat="CUNI">
+          <span class="mat-dot" style="background:#e87954"></span><span>CuNi</span>
+        </button>
+      </div>
+
+      <div class="seg-row cols-2" id="db-mode-row">
+        <button class="seg-btn active" type="button" data-mode="TABLE">📋 Таблиця</button>
+        <button class="seg-btn" type="button" data-mode="MANUAL">✏️ Вручну</button>
+      </div>
+
+      <div class="db-search-wrap" id="db-search-wrap">
+        <span class="db-search-ico">🔍</span>
+        <input class="db-search" id="db-search-inp" type="text" placeholder="Пошук DN, NPS або Ø мм..." autocomplete="off" />
+        <button class="db-search-clr hidden" id="db-search-clr" type="button">×</button>
+      </div>
+    </div>
+
+    <div class="db-table-wrap" id="db-table-wrap">
+      <table class="db-table">
+        <thead id="db-thead"></thead>
+        <tbody id="db-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="db-manual-pane hidden" id="db-manual-pane"></div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ДОВІДКИ ТА ТЕСТІВ -->
+<div class="modal-bg" id="help-modal">
+  <div class="dialog-box">
+    <div class="dialog-hdr">
+      <div class="dialog-title">Довідка та формули</div>
+      <div class="unit-seg">
+        <button class="unit-btn active" type="button" data-help-unit="mm">mm</button>
+        <button class="unit-btn" type="button" data-help-unit="in">дюйм</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-hdr">ШВИДКІ КОНТРОЛЬНІ ТЕСТИ</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <button class="btn-gold" id="btn-test-168" type="button" style="width:100%">Тест 168,3 / 88,9 · ← 60° · H=300</button>
+        <button class="btn-gold" id="btn-test-159" type="button" style="width:100%">Тест 159 / 108 · ← 53,5°</button>
+        <button class="btn-gold" id="btn-test-ecc-l" type="button" style="width:100%">Тест 168,3 / 88,9 · ← 60° · e=20 mm</button>
+        <button class="btn-gold" id="btn-test-ecc-r" type="button" style="width:100%">Тест вправо 168,3 / 88,9 · 60° → · e=20 mm</button>
+      </div>
+    </div>
+
+    <div style="font-size:11.8px;color:#cbd5e1;line-height:1.48">
+      <b>Повзунок кута:</b> центр <b>90°</b> — пряма Т-врізка; вліво — нахил вліво; вправо — дзеркальний нахил вправо (критично при зміщенні <b>e &gt; 0</b>).<br>
+      <b>Норми:</b> під тиском — від <b>45°</b> (EN 13480-3 / ASME B31.3); вентиляція та металоконструкції — від <b>30°</b> (AWS D1.1 / EN 1993-1-8).
+    </div>
+
+    <div style="font-size:11.2px;color:#cbd5e1;line-height:1.55;font-family:'JetBrains Mono',monospace;background:#0a101d;padding:10px;border-radius:10px;border:1px solid #223250">
+      R = D/2 · r = d/2 · β = tiltDeg · π/180<br>
+      φ_geom = isRight ? φ + π : φ<br>
+      z = clamp(e + r·sin(φ_geom), −R, R)<br>
+      t = [r·cos(φ_geom)·cos(β) + √(R² − z²)] / sin(β)<br>
+      h = t_max − t · L = H − t_max · Lᵢ = L + h<br>
+      Отвір: X = −t·cos(β) − r·cos(φ_geom)·sin(β)<br>
+      S = R·asin(clamp(z / R, −1, 1))
+    </div>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn-pri" id="help-close" type="button" style="height:36px;padding:0 22px">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ТОЧНОГО ВВОДУ (α, H або e) -->
+<div class="modal-bg" id="val-modal">
+  <div class="dialog-box" style="max-width:300px">
+    <div class="dialog-title" id="val-modal-title">Точне значення</div>
+    <input class="m-inp" id="val-direct-inp" type="text" inputmode="decimal" />
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn-sec" id="val-cancel" type="button">Скасувати</button>
+      <button class="btn-pri" id="val-apply" type="button" style="height:36px">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ДРУКУ 1:1 -->
+<div class="modal-bg" id="print-modal">
+  <div class="dialog-box">
+    <div class="dialog-hdr">
+      <div class="dialog-title">Друк шаблону 1:1</div>
+      <button class="round-btn" id="print-close" type="button" style="width:32px;height:32px;font-size:15px">×</button>
+    </div>
+    <div style="font-size:12px;color:#94a3b8;line-height:1.45" id="print-meta"></div>
+
+    <div class="seg-row cols-2" id="print-target-row">
+      <button class="seg-btn active" type="button" data-ptarget="branch">Патрубок (сідло)</button>
+      <button class="seg-btn" type="button" data-ptarget="hole">Отвір у магістралі</button>
+    </div>
+
+    <div class="paper-list">
+      <button class="paper-btn active" type="button" data-paper="A4">
+        <span class="p-name">A4</span>
+        <span class="p-pages" id="lbl-a4-pages">сторінок: 2</span>
+        <span class="p-dim">210 × 297 мм</span>
+      </button>
+      <button class="paper-btn" type="button" data-paper="A3">
+        <span class="p-name">A3</span>
+        <span class="p-pages" id="lbl-a3-pages">сторінок: 1</span>
+        <span class="p-dim">297 × 420 мм</span>
+      </button>
+    </div>
+
+    <div class="print-preview-wrap">
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#cbd5e1">
+        <span>Попередній перегляд 1:1 (нахлест 12 мм)</span>
+        <span style="color:#f2b705;font-family:'JetBrains Mono',monospace" id="lbl-tile-info"></span>
+      </div>
+      <div class="print-preview-grid" id="print-preview-grid"></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn-pri" id="btn-do-print" type="button">🖨 Друк / PDF 1:1</button>
+      <button class="btn-gold" id="btn-dl-svg" type="button">⬇ SVG 1:1</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  "use strict";
+
+  // =========================================================================
+  // 1. ІНТЕРАКТИВНА БАЗА ТРУБ (DN15 .. DN600)
+  //    EN 10220 | ASME B36.10M | ГОСТ 8732 | CuNi DIN 86019
+  // =========================================================================
+  const PIPE_DB = [
+    { dn: 15,  nps: '1/2"',   en: 21.3,  asme: 21.34,  gost: 21.3,  cuni: 20.0,  wSteel: 2.0, wInox: 1.6, wCuni: 1.5 },
+    { dn: 20,  nps: '3/4"',   en: 26.9,  asme: 26.67,  gost: 26.8,  cuni: 25.0,  wSteel: 2.3, wInox: 1.6, wCuni: 1.5 },
+    { dn: 25,  nps: '1"',     en: 33.7,  asme: 33.40,  gost: 32.0,  cuni: 30.0,  wSteel: 2.6, wInox: 2.0, wCuni: 1.5 },
+    { dn: 32,  nps: '1 1/4"', en: 42.4,  asme: 42.16,  gost: 42.0,  cuni: 38.0,  wSteel: 2.6, wInox: 2.0, wCuni: 1.5 },
+    { dn: 40,  nps: '1 1/2"', en: 48.3,  asme: 48.26,  gost: 48.0,  cuni: 44.5,  wSteel: 2.6, wInox: 2.0, wCuni: 1.5 },
+    { dn: 50,  nps: '2"',     en: 60.3,  asme: 60.33,  gost: 57.0,  cuni: 57.0,  wSteel: 2.9, wInox: 2.0, wCuni: 1.5 },
+    { dn: 65,  nps: '2 1/2"', en: 76.1,  asme: 73.03,  gost: 76.0,  cuni: 76.1,  wSteel: 2.9, wInox: 2.0, wCuni: 2.0 },
+    { dn: 80,  nps: '3"',     en: 88.9,  asme: 88.90,  gost: 89.0,  cuni: 88.9,  wSteel: 3.2, wInox: 2.0, wCuni: 2.0 },
+    { dn: 100, nps: '4"',     en: 114.3, asme: 114.30, gost: 108.0, cuni: 108.0, wSteel: 3.6, wInox: 2.0, wCuni: 2.5 },
+    { dn: 125, nps: '5"',     en: 139.7, asme: 141.30, gost: 133.0, cuni: 133.0, wSteel: 4.0, wInox: 2.0, wCuni: 2.5 },
+    { dn: 150, nps: '6"',     en: 168.3, asme: 168.28, gost: 159.0, cuni: 159.0, wSteel: 4.5, wInox: 2.6, wCuni: 2.5 },
+    { dn: 200, nps: '8"',     en: 219.1, asme: 219.08, gost: 219.0, cuni: 219.1, wSteel: 6.3, wInox: 2.6, wCuni: 3.0 },
+    { dn: 250, nps: '10"',    en: 273.0, asme: 273.05, gost: 273.0, cuni: 267.0, wSteel: 6.3, wInox: 3.0, wCuni: 3.0 },
+    { dn: 300, nps: '12"',    en: 323.9, asme: 323.85, gost: 325.0, cuni: 323.9, wSteel: 7.1, wInox: 3.0, wCuni: 3.5 },
+    { dn: 350, nps: '14"',    en: 355.6, asme: 355.60, gost: 377.0, cuni: 368.0, wSteel: 8.0, wInox: 3.0, wCuni: 4.0 },
+    { dn: 400, nps: '16"',    en: 406.4, asme: 406.40, gost: 426.0, cuni: 419.1, wSteel: 8.8, wInox: 3.6, wCuni: 4.0 },
+    { dn: 450, nps: '18"',    en: 457.0, asme: 457.20, gost: 478.0, cuni: 457.2, wSteel: 10.0,wInox: 4.0, wCuni: 4.5 },
+    { dn: 500, nps: '20"',    en: 508.0, asme: 508.00, gost: 530.0, cuni: 508.0, wSteel: 11.0,wInox: 4.0, wCuni: 5.0 },
+    { dn: 600, nps: '24"',    en: 610.0, asme: 609.60, gost: 630.0, cuni: 610.0, wSteel: 12.5,wInox: 4.5, wCuni: 5.5 }
+  ];
+
+  const STD_LABELS = { EN: "EN", ASME: "ASME", GOST: "ГОСТ" };
+
+  function getOD(row, std, mat) {
+    if (mat === "CUNI") return row.cuni;
+    if (std === "ASME") return row.asme;
+    if (std === "GOST") return row.gost;
+    return row.en;
+  }
+  function getWall(row, mat) {
+    if (mat === "INOX") return row.wInox;
+    if (mat === "CUNI") return row.wCuni;
+    return row.wSteel;
+  }
+
+  const STATE = {
+    unit: "mm",
+    main:   { std: "EN", mat: "STEEL", dn: 150, custom: false, D: 168.3 },
+    branch: { std: "EN", mat: "STEEL", dn: 80,  custom: false, d: 88.9 },
+    tiltDeg: 90.0, // 15..165 (центр 90° = прямо; <90° = вліво; >90° = вправо)
+    H: 300,
+    e: 0,
+    n: 16,
+    viewMode: "3d",      // "3d" | "2d"
+    tab: "pipe",         // "pipe" | "exact"
+    printPaper: "A4",
+    printTarget: "branch"
+  };
+
+  const DB_UI = {
+    target: "main",
+    std: "EN",
+    mat: "STEEL",
+    mode: "TABLE",
+    search: ""
+  };
+
+  let VAL_MODAL_TARGET = "alpha";
+  let PREV_ECC_ACTIVE = false;
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const parseNum = v => {
+    const n = parseFloat(String(v).replace(",", "."));
+    return Number.isFinite(n) ? n : NaN;
+  };
+  const unitLbl = () => (STATE.unit === "in" ? '"' : "mm");
+  const toDisp = mm => (STATE.unit === "in" ? mm / 25.4 : mm);
+  const fmtLen = (mm, dec = 2) => {
+    const d = STATE.unit === "in" ? Math.max(dec, 3) : dec;
+    return toDisp(mm).toFixed(d).replace(".", ",");
+  };
+  const fmtShort = (mm, dec = 1) => toDisp(mm).toFixed(STATE.unit === "in" ? 2 : dec).replace(".", ",");
+  const fmtShop = mm => (STATE.unit === "in" ? (mm / 25.4).toFixed(1).replace(".", ",") : String(Math.round(mm)));
+  const fmtDeg = deg => deg.toFixed(1).replace(".", ",");
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  // =========================================================================
+  // 2. ТОЧНА МАТЕМАТИКА ЛІВОГО / ПРАВОГО НАХИЛУ + ОТВІР У МАГІСТРАЛІ (1-В-1)
+  // =========================================================================
+  function solve() {
+    const D = STATE.main.D;
+    const d = Math.min(STATE.branch.d, D);
+    const R = D * 0.5;
+    const r = d * 0.5;
+
+    const tiltDeg = clamp(STATE.tiltDeg, 15, 165);
+    STATE.tiltDeg = tiltDeg;
+    const beta = (tiltDeg * Math.PI) / 180;
+    const sinB = Math.sin(beta);
+    const cosB = Math.cos(beta);
+    const isRight = tiltDeg > 90.001;
+    const isStraight = Math.abs(tiltDeg - 90) < 0.01;
+    const alpha = isRight ? (180 - tiltDeg) : tiltDeg;
+    const alphaRad = (alpha * Math.PI) / 180;
+
+    const eMaxRaw = Math.max(0, R - r);
+    const eMaxSlider = Math.floor(eMaxRaw);
+    const e = clamp(STATE.e, 0, eMaxRaw);
+    STATE.e = e;
+
+    const n = STATE.n;
+    const circ = Math.PI * d;
+    const mainCirc = Math.PI * D;
+    const stepL = circ / n;
+
+    // Геометричні функції по phiGeom (0 = ліва сторона труби, PI = права сторона труби)
+    const tOfGeom = phiG => {
+      const z = clamp(e + r * Math.sin(phiG), -R, R);
+      const radTerm = Math.sqrt(Math.max(0, R * R - z * z));
+      return (r * Math.cos(phiG) * cosB + radTerm) / sinB;
+    };
+    const x3DOfGeom = phiG => -tOfGeom(phiG) * cosB - r * Math.cos(phiG) * sinB;
+    const arcOfGeom = phiG => R * Math.asin(clamp((e + r * Math.sin(phiG)) / R, -1, 1));
+
+    // P0 завжди на гострому боці (носок), P_{n/2} на тупому боці (п'ятка)
+    const toGeom = phi => (isRight ? phi + Math.PI : phi);
+    const tOfPhi = phi => tOfGeom(toGeom(phi));
+    const holeXOfPhi = phi => x3DOfGeom(toGeom(phi));
+    const holeArcOfPhi = phi => arcOfGeom(toGeom(phi));
+
+    const tArr = [];
+    for (let i = 0; i <= n; i++) {
+      tArr.push(tOfPhi((2 * Math.PI * i) / n));
+    }
+    const tMax = Math.max(...tArr);
+    const tMin = Math.min(...tArr);
+
+    const hMin = Math.ceil(tMax + 20);
+    const hMax = Math.max(900, Math.ceil((tMax + 500) / 50) * 50);
+    const H = clamp(STATE.H, hMin, hMax);
+    STATE.H = H;
+
+    // Візуальне обмеження довжини патрубка ТІЛЬКИ для 3D/2D рендера (математика — точна по H!)
+    const H_vis = clamp(H, tMax + d * 0.55, tMax + Math.max(D * 1.45, d * 2.1));
+
+    const Lmin = H - tMax;
+    const points = [];
+    let Lmax = Lmin;
+    let saddleDepth = 0;
+
+    for (let i = 0; i <= n; i++) {
+      const phi = (2 * Math.PI * i) / n;
+      const t = tArr[i];
+      const hMm = Math.max(0, tMax - t);
+      const totalMm = Lmin + hMm;
+      if (totalMm > Lmax) Lmax = totalMm;
+      if (hMm > saddleDepth) saddleDepth = hMm;
+      points.push({ i, phi, pMm: i * stepL, tMm: t, hMm, totalMm });
+    }
+
+    // Щільна сітка 180 точок для точних меж отвору xMinH / xMaxH (навіть при n = 8 та α = 15°)
+    let xMinH = Infinity, xMaxH = -Infinity;
+    let aMinH = Infinity, aMaxH = -Infinity;
+    for (let k = 0; k <= 180; k++) {
+      const phi = (2 * Math.PI * k) / 180;
+      const x = holeXOfPhi(phi);
+      const arc = holeArcOfPhi(phi);
+      if (x < xMinH) xMinH = x;
+      if (x > xMaxH) xMaxH = x;
+      if (arc < aMinH) aMinH = arc;
+      if (arc > aMaxH) aMaxH = arc;
+    }
+
+    const holeAll = [];
+    for (let i = 0; i <= n; i++) {
+      const phi = (2 * Math.PI * i) / n;
+      const x = holeXOfPhi(phi);
+      const arc = holeArcOfPhi(phi);
+      if (x < xMinH) xMinH = x;
+      if (x > xMaxH) xMaxH = x;
+      if (arc < aMinH) aMinH = arc;
+      if (arc > aMaxH) aMaxH = arc;
+      holeAll.push({ i, phi, x, arc });
+    }
+    const holeLen = Math.max(0, xMaxH - xMinH);
+    const holeWidth = Math.max(0, aMaxH - aMinH);
+
+    const halfN = Math.floor(n / 2);
+    const holeRows = [];
+    for (let i = 0; i <= halfN; i++) {
+      const phiR = (2 * Math.PI * i) / n;
+      const phiL = (2 * Math.PI * (n - i)) / n;
+      const xCur = holeAll[i].x;
+      const kMm = i === 0 ? null : Math.abs(holeAll[i - 1].x - xCur);
+      const rightMm = Math.abs(holeArcOfPhi(phiR));
+      const leftMm = Math.abs(holeArcOfPhi(phiL));
+      holeRows.push({ i, kMm, leftMm, rightMm, x: xCur });
+    }
+
+    return {
+      D, d, R, r,
+      tiltDeg, beta, sinB, cosB, isRight, isStraight, alpha, alphaRad,
+      H, H_vis, hMin, hMax, e, eMaxRaw, eMaxSlider, n,
+      circ, mainCirc, stepL,
+      tMax, tMin, Lmin, Lmax, saddleDepth,
+      points, holeAll, holeRows, holeLen, holeWidth,
+      xMinH, xMaxH, aMinH, aMaxH,
+      tOfGeom, tOfPhi, holeXOfPhi, holeArcOfPhi,
+      wallMain: clamp(D * 0.065, 2.5, D * 0.14),
+      wallBranch: clamp(d * 0.072, 2.2, d * 0.14)
+    };
+  }
+
+  function ensureBranchCompatible() {
+    if (STATE.branch.d > STATE.main.D + 1e-6) {
+      const candidates = PIPE_DB.filter(row => getOD(row, STATE.branch.std, STATE.branch.mat) <= STATE.main.D + 1e-6);
+      const pick = candidates[candidates.length - 1] || PIPE_DB[0];
+      if (pick) {
+        STATE.branch.dn = pick.dn;
+        STATE.branch.custom = false;
+        STATE.branch.d = getOD(pick, STATE.branch.std, STATE.branch.mat);
+        showToast(`Патрубок автопідібрано: DN${pick.dn} (Ø${STATE.branch.d.toFixed(1)} mm)`);
+      }
+    }
+    const maxE = Math.max(0, Math.floor((STATE.main.D - STATE.branch.d) * 0.5));
+    if (STATE.e > maxE) STATE.e = maxE;
+  }
+
+  // =========================================================================
+  // 3. НАСИЧЕНИЙ ШЛІФОВАНИЙ САТИН + СФЕРИЧНА ОРБІТА КАМЕРИ (RENDER-ON-DEMAND)
+  // =========================================================================
+  function createSatinTextures(maxAniso) {
+    const size = 256;
+    const mk = () => { const c = document.createElement("canvas"); c.width = size; c.height = size; return c; };
+    const cCol = mk(), gCol = cCol.getContext("2d");
+    const cRgh = mk(), gRgh = cRgh.getContext("2d");
+    const cBmp = mk(), gBmp = cBmp.getContext("2d");
+
+    const imgCol = gCol.createImageData(size, size);
+    const imgRgh = gRgh.createImageData(size, size);
+    const imgBmp = gBmp.createImageData(size, size);
+
+    const rowNoise = new Float32Array(size);
+    for (let y = 0; y < size; y++) {
+      rowNoise[y] = Math.sin(y * 1.9) * 0.42 + Math.sin(y * 4.7) * 0.34 + (Math.random() - 0.5) * 0.85;
+    }
+
+    for (let y = 0; y < size; y++) {
+      const rn = rowNoise[y];
+      for (let x = 0; x < size; x++) {
+        const fine = (Math.random() - 0.5) * 0.22;
+        const v = clamp(0.5 + rn * 0.28 + fine * 0.14, 0, 1);
+        const idx = (y * size + x) * 4;
+
+        const cVal = clamp(Math.round(230 + (v - 0.5) * 32), 208, 250);
+        imgCol.data[idx] = imgCol.data[idx + 1] = imgCol.data[idx + 2] = cVal;
+        imgCol.data[idx + 3] = 255;
+
+        const rVal = clamp(Math.round((0.22 + (1 - v) * 0.22) * 255), 56, 114);
+        imgRgh.data[idx] = imgRgh.data[idx + 1] = imgRgh.data[idx + 2] = rVal;
+        imgRgh.data[idx + 3] = 255;
+
+        const bVal = Math.round(v * 255);
+        imgBmp.data[idx] = imgBmp.data[idx + 1] = imgBmp.data[idx + 2] = bVal;
+        imgBmp.data[idx + 3] = 255;
+      }
+    }
+    gCol.putImageData(imgCol, 0, 0);
+    gRgh.putImageData(imgRgh, 0, 0);
+    gBmp.putImageData(imgBmp, 0, 0);
+
+    const wrap = (cv, rx, ry, isCol) => {
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      t.anisotropy = Math.min(8, maxAniso || 4);
+      if (isCol && "colorSpace" in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+      else if (isCol && THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+      return t;
+    };
+    return {
+      colorTex: wrap(cCol, 2, 4, true),
+      roughTex: wrap(cRgh, 2, 4, false),
+      bumpTex: wrap(cBmp, 2, 4, false)
+    };
+  }
+
+  // Горизонтальна жовта магістраль (CCW назовні) із V-фасками 37,5° на обох торцях
+  function createHollowStraightPipeX(xMin, xMax, D, wall, segV) {
+    const rOut = D * 0.5;
+    const rIn = Math.max(1.0, rOut - wall);
+    const land = Math.min(1.6, Math.max(0.4, wall * 0.24));
+    const rLand = Math.min(rOut - 0.2, rIn + land);
+    const bevelRad = (37.5 * Math.PI) / 180;
+    const sinBv = Math.sin(bevelRad), cosBv = Math.cos(bevelRad);
+    const axialBevel = Math.max((rOut - rLand) * Math.tan(bevelRad), D * 0.042);
+
+    const pos = [], norm = [], uvs = [], idx = [], groups = [];
+
+    const addBand = (x0, r0, x1, r1, nx0, nr0, matIdx, outwardCCW) => {
+      const sStart = idx.length;
+      const base = pos.length / 3;
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV, th = j === segV ? 0 : v * Math.PI * 2;
+        const ct = Math.cos(th), st = Math.sin(th);
+        pos.push(x0, r0 * ct, r0 * st);
+        norm.push(nx0, nr0 * ct, nr0 * st);
+        uvs.push(v * 2, 0);
+        pos.push(x1, r1 * ct, r1 * st);
+        norm.push(nx0, nr0 * ct, nr0 * st);
+        uvs.push(v * 2, 2);
+      }
+      for (let j = 0; j < segV; j++) {
+        const a = base + j * 2, b = a + 1, c = a + 2, d = a + 3;
+        if (outwardCCW) idx.push(a, c, b, b, c, d);
+        else idx.push(a, b, c, b, d, c);
+      }
+      groups.push({ start: sStart, count: idx.length - sStart, mat: matIdx });
+    };
+
+    addBand(xMin + axialBevel, rOut, xMax - axialBevel, rOut, 0, 1, 0, true);
+    addBand(xMin, rIn, xMax, rIn, 0, -1, 2, false);
+    addBand(xMin, rLand, xMin + axialBevel, rOut, -cosBv, sinBv, 1, true);
+    addBand(xMin, rIn, xMin, rLand, -1, 0, 1, true);
+    addBand(xMax - axialBevel, rOut, xMax, rLand, cosBv, sinBv, 1, true);
+    addBand(xMax, rLand, xMax, rIn, 1, 0, 1, true);
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    groups.forEach(g => geo.addGroup(g.start, g.count, g.mat));
+    return geo;
+  }
+
+  // Похилий блакитний патрубок (працює для будь-якого β = 15°..165° без вивертання нормалей!)
+  function createHollowSaddleBranch(r, segV) {
+    const { R, r: rOut, sinB, cosB, H_vis, e, wallBranch, d } = r;
+    const rIn = Math.max(1.0, rOut - wallBranch);
+    const land = Math.min(1.5, Math.max(0.4, wallBranch * 0.24));
+    const rLand = Math.min(rOut - 0.2, rIn + land);
+    const bevelRad = (37.5 * Math.PI) / 180;
+    const sinBv = Math.sin(bevelRad), cosBv = Math.cos(bevelRad);
+    const axialBevel = Math.max((rOut - rLand) * Math.tan(bevelRad), d * 0.048);
+    const gap = Math.max(1.2, d * 0.015);
+    const tTop = H_vis;
+    const tBevelTop = tTop - axialBevel;
+
+    const pt = (t, rad, phiG) => {
+      const cp = Math.cos(phiG), sp = Math.sin(phiG);
+      return [
+        -t * cosB - rad * cp * sinB,
+        t * sinB - rad * cp * cosB,
+        e + rad * sp
+      ];
+    };
+    const radDir = phiG => {
+      const cp = Math.cos(phiG), sp = Math.sin(phiG);
+      return [-cp * sinB, -cp * cosB, sp];
+    };
+    const tSad = (rad, phiG) => {
+      const z = clamp(e + rad * Math.sin(phiG), -R, R);
+      const radTerm = Math.sqrt(Math.max(0, R * R - z * z));
+      return (rad * Math.cos(phiG) * cosB + radTerm) / sinB;
+    };
+
+    const pos = [], norm = [], uvs = [], idx = [], groups = [];
+
+    // 0: Зовнішня блакитна сатинова стінка
+    const s0 = idx.length, bOT = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const [px, py, pz] = pt(tBevelTop, rOut, phiG);
+      const [nx, ny, nz] = radDir(phiG);
+      pos.push(px, py, pz); norm.push(nx, ny, nz); uvs.push(v * 2, axialBevel / Math.max(1, d));
+    }
+    const bOB = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const tb = Math.min(tBevelTop - 0.5, tSad(rOut, phiG) + gap + axialBevel);
+      const [px, py, pz] = pt(tb, rOut, phiG);
+      const [nx, ny, nz] = radDir(phiG);
+      pos.push(px, py, pz); norm.push(nx, ny, nz); uvs.push(v * 2, (tTop - tb) / Math.max(1, d));
+    }
+    for (let j = 0; j < segV; j++) idx.push(bOT + j, bOB + j, bOT + j + 1, bOB + j, bOB + j + 1, bOT + j + 1);
+    groups.push({ start: s0, count: idx.length - s0, mat: 0 });
+
+    // 2: Темний внутрішній канал
+    const s2 = idx.length, bIT = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const [px, py, pz] = pt(tTop, rIn, phiG);
+      const [nx, ny, nz] = radDir(phiG);
+      pos.push(px, py, pz); norm.push(-nx, -ny, -nz); uvs.push(v * 2, 0);
+    }
+    const bIB = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const tb = Math.min(tTop - 0.5, tSad(rIn, phiG) + gap);
+      const [px, py, pz] = pt(tb, rIn, phiG);
+      const [nx, ny, nz] = radDir(phiG);
+      pos.push(px, py, pz); norm.push(-nx, -ny, -nz); uvs.push(v * 2, 1);
+    }
+    for (let j = 0; j < segV; j++) idx.push(bIT + j, bIT + j + 1, bIB + j, bIB + j, bIT + j + 1, bIB + j + 1);
+    groups.push({ start: s2, count: idx.length - s2, mat: 2 });
+
+    // 1: Поліровані 37,5° V-фаски + притуплення на ОБОХ кінцях (верх + 3D-сідло знизу)
+    const s1 = idx.length;
+
+    const bTOut = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const [px, py, pz] = pt(tBevelTop, rOut, phiG);
+      const [rx, ry, rz] = radDir(phiG);
+      pos.push(px, py, pz);
+      norm.push(sinBv * rx - cosBv * cosB, sinBv * ry + cosBv * sinB, sinBv * rz);
+      uvs.push(v, 0);
+    }
+    const bTLnd = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const [px, py, pz] = pt(tTop, rLand, phiG);
+      const [rx, ry, rz] = radDir(phiG);
+      pos.push(px, py, pz);
+      norm.push(sinBv * rx - cosBv * cosB, sinBv * ry + cosBv * sinB, sinBv * rz);
+      uvs.push(v, 1);
+    }
+    for (let j = 0; j < segV; j++) idx.push(bTOut + j, bTOut + j + 1, bTLnd + j, bTLnd + j, bTOut + j + 1, bTLnd + j + 1);
+
+    const bTL2 = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const [px, py, pz] = pt(tTop, rLand, phiG);
+      pos.push(px, py, pz); norm.push(-cosB, sinB, 0); uvs.push(v, 0);
+    }
+    const bTIn = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const [px, py, pz] = pt(tTop, rIn, phiG);
+      pos.push(px, py, pz); norm.push(-cosB, sinB, 0); uvs.push(v, 1);
+    }
+    for (let j = 0; j < segV; j++) idx.push(bTL2 + j, bTL2 + j + 1, bTIn + j, bTIn + j, bTL2 + j + 1, bTIn + j + 1);
+
+    const bBOut = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const tEdge = Math.min(tBevelTop - 0.5, tSad(rOut, phiG) + gap + axialBevel);
+      const [px, py, pz] = pt(tEdge, rOut, phiG);
+      const [rx, ry, rz] = radDir(phiG);
+      pos.push(px, py, pz);
+      norm.push(sinBv * rx + cosBv * cosB, sinBv * ry - cosBv * sinB, sinBv * rz);
+      uvs.push(v, 0);
+    }
+    const bBLnd = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const tRoot = Math.min(tTop - 0.5, tSad(rLand, phiG) + gap);
+      const [px, py, pz] = pt(tRoot, rLand, phiG);
+      const [rx, ry, rz] = radDir(phiG);
+      pos.push(px, py, pz);
+      norm.push(sinBv * rx + cosBv * cosB, sinBv * ry - cosBv * sinB, sinBv * rz);
+      uvs.push(v, 1);
+    }
+    for (let j = 0; j < segV; j++) idx.push(bBOut + j, bBLnd + j, bBOut + j + 1, bBLnd + j, bBLnd + j + 1, bBOut + j + 1);
+
+    const bBL2 = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const tRoot = Math.min(tTop - 0.5, tSad(rLand, phiG) + gap);
+      const [px, py, pz] = pt(tRoot, rLand, phiG);
+      pos.push(px, py, pz); norm.push(cosB, -sinB, 0); uvs.push(v, 0);
+    }
+    const bBIn = pos.length / 3;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV, phiG = j === segV ? 0 : v * Math.PI * 2;
+      const tRootIn = Math.min(tTop - 0.5, tSad(rIn, phiG) + gap);
+      const [px, py, pz] = pt(tRootIn, rIn, phiG);
+      pos.push(px, py, pz); norm.push(cosB, -sinB, 0); uvs.push(v, 1);
+    }
+    for (let j = 0; j < segV; j++) idx.push(bBL2 + j, bBIn + j, bBL2 + j + 1, bBIn + j, bBIn + j + 1, bBL2 + j + 1);
+
+    groups.push({ start: s1, count: idx.length - s1, mat: 1 });
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    groups.forEach(g => geo.addGroup(g.start, g.count, g.mat));
+    return geo;
+  }
+
+  const VIEW3D = {
+    stage: null, cv: null, svg: null,
+    renderer: null, scene: null, cam: null, group: null, mats: null,
+    target: null, boundRadius: 200, geomMeta: null, ok: false, data: null,
+    theta: 0,
+    phi: Math.PI * 0.5,
+    drag: { active: false, x: 0, y: 0, lastTap: 0 },
+
+    init() {
+      this.stage = document.getElementById("vp-stage");
+      this.cv = document.getElementById("vp-canvas");
+      this.svg = document.getElementById("vp-svg-3d");
+      if (typeof THREE === "undefined") { this.ok = false; return; }
+      try {
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 0.90;
+        if ("outputColorSpace" in this.renderer && THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        else if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
+
+        this.scene = new THREE.Scene();
+        this.cam = new THREE.OrthographicCamera(-100, 100, 100, -100, 1, 20000);
+
+        // Темно-студійна 3-смугова PMREM envMap (глибокий сатин без пересвіту)
+        try {
+          const ec = document.createElement("canvas");
+          ec.width = 512; ec.height = 256;
+          const ctx = ec.getContext("2d");
+          const gr = ctx.createLinearGradient(0, 0, 0, 256);
+          gr.addColorStop(0.0, "#0b1322");
+          gr.addColorStop(0.32, "#1e293b");
+          gr.addColorStop(0.55, "#334155");
+          gr.addColorStop(0.82, "#152033");
+          gr.addColorStop(1.0, "#080e1a");
+          ctx.fillStyle = gr; ctx.fillRect(0, 0, 512, 256);
+          const strip = (y, h, a) => {
+            const g = ctx.createLinearGradient(0, y, 0, y + h);
+            g.addColorStop(0, "rgba(255,255,255,0)");
+            g.addColorStop(0.5, `rgba(255,255,255,${a})`);
+            g.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = g; ctx.fillRect(0, y, 512, h);
+          };
+          strip(28, 24, 0.72);
+          strip(100, 30, 0.65);
+          strip(176, 22, 0.48);
+          const et = new THREE.CanvasTexture(ec);
+          et.mapping = THREE.EquirectangularReflectionMapping;
+          const pm = new THREE.PMREMGenerator(this.renderer);
+          pm.compileEquirectangularShader();
+          this.scene.environment = pm.fromEquirectangular(et).texture;
+          et.dispose(); pm.dispose();
+        } catch (_) {}
+
+        this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.55));
+        const key = new THREE.DirectionalLight(0xffffff, 1.35);
+        key.position.set(-540, 760, 980);
+        this.scene.add(key);
+        const rim = new THREE.DirectionalLight(0x93c5fd, 0.55);
+        rim.position.set(760, -240, -680);
+        this.scene.add(rim);
+
+        const maxAniso = this.renderer.capabilities ? this.renderer.capabilities.getMaxAnisotropy() : 4;
+        const satin = createSatinTextures(maxAniso);
+
+        this.mats = {
+          mainPipe: new THREE.MeshStandardMaterial({
+            color: 0xf2b705, map: satin.colorTex, metalness: 0.42, roughness: 0.34,
+            roughnessMap: satin.roughTex, bumpMap: satin.bumpTex, bumpScale: 1.5, envMapIntensity: 0.95
+          }),
+          branchPipe: new THREE.MeshStandardMaterial({
+            color: 0x1565c0, map: satin.colorTex, metalness: 0.42, roughness: 0.32,
+            roughnessMap: satin.roughTex, bumpMap: satin.bumpTex, bumpScale: 1.5, envMapIntensity: 0.95
+          }),
+          rim: new THREE.MeshStandardMaterial({
+            color: 0xdce6f2, metalness: 0.85, roughness: 0.22, envMapIntensity: 1.15
+          }),
+          bore: new THREE.MeshStandardMaterial({
+            color: 0x0d1522, metalness: 0.22, roughness: 0.82
+          }),
+          saddleLine: new THREE.LineBasicMaterial({ color: 0xf59e0b })
+        };
+
+        this.group = new THREE.Group();
+        this.scene.add(this.group);
+        this.bindControls();
+        this.ok = true;
+      } catch (_) {
+        this.ok = false;
+      }
+    },
+
+    resetOrbit(eccActive) {
+      if (eccActive) {
+        this.theta = 0.58;
+        this.phi = 1.26;
+      } else {
+        this.theta = 0;
+        this.phi = Math.PI * 0.5;
+      }
+    },
+
+    bindControls() {
+      const cv = this.cv;
+      cv.addEventListener("pointerdown", e => {
+        if (STATE.viewMode !== "3d") return;
+        const now = Date.now();
+        if (now - this.drag.lastTap < 300) {
+          this.drag.lastTap = 0;
+          this.resetOrbit(STATE.e > 0.01);
+          this.render();
+          return;
+        }
+        this.drag.lastTap = now;
+        this.drag.active = true;
+        this.drag.x = e.clientX;
+        this.drag.y = e.clientY;
+        if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+      });
+
+      cv.addEventListener("pointermove", e => {
+        if (!this.drag.active || STATE.viewMode !== "3d") return;
+        const dx = e.clientX - this.drag.x;
+        const dy = e.clientY - this.drag.y;
+        this.drag.x = e.clientX;
+        this.drag.y = e.clientY;
+        this.theta -= dx * 0.0085;
+        this.phi = clamp(this.phi - dy * 0.0085, 0.14, Math.PI - 0.14);
+        this.render();
+      });
+
+      const endDrag = e => {
+        this.drag.active = false;
+        if (cv.releasePointerCapture) { try { cv.releasePointerCapture(e.pointerId); } catch (_) {} }
+      };
+      cv.addEventListener("pointerup", endDrag);
+      cv.addEventListener("pointercancel", endDrag);
+    },
+
+    build(r) {
+      this.data = r;
+      if (!this.ok) return;
+      while (this.group.children.length) {
+        const ch = this.group.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+      }
+
+      const { D, d, r: rBr, sinB, cosB, e, wallMain } = r;
+
+      // Автоподовження жовтої магістралі під повну довжину сідла (навіть на 15°)
+      const padEnd = Math.max(D * 0.45, 55);
+      const xLeft = Math.min(-D * 0.95, r.xMinH - padEnd);
+      const xRight = Math.max(D * 0.95, r.xMaxH + padEnd);
+
+      this.group.add(new THREE.Mesh(
+        createHollowStraightPipeX(xLeft, xRight, D, wallMain, 48),
+        [this.mats.mainPipe, this.mats.rim, this.mats.bore]
+      ));
+      this.group.add(new THREE.Mesh(
+        createHollowSaddleBranch(r, 72),
+        [this.mats.branchPipe, this.mats.rim, this.mats.bore]
+      ));
+
+      const offR = rBr + Math.max(0.7, d * 0.009);
+      const saddlePts = [];
+      for (let i = 0; i <= 72; i++) {
+        const phiG = (2 * Math.PI * i) / 72;
+        const t = r.tOfGeom(phiG);
+        const cp = Math.cos(phiG), sp = Math.sin(phiG);
+        saddlePts.push(new THREE.Vector3(
+          -t * cosB - offR * cp * sinB,
+          t * sinB - offR * cp * cosB,
+          e + offR * sp
+        ));
+      }
+      this.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(saddlePts), this.mats.saddleLine));
+
+      // Сферичне кадрування: нуль стрибків масштабу при обертанні на 360°
+      const box3 = new THREE.Box3().setFromObject(this.group);
+      const sphere = new THREE.Sphere();
+      box3.getBoundingSphere(sphere);
+      this.target = sphere.center.clone();
+      this.boundRadius = Math.max(sphere.radius, D * 1.25);
+
+      const autoBump = Math.max(0.25, 0.0032 * this.boundRadius * 2);
+      this.mats.mainPipe.bumpScale = autoBump;
+      this.mats.branchPipe.bumpScale = autoBump;
+
+      this.geomMeta = { xLeft, xRight };
+      if (STATE.viewMode === "3d") this.render();
+    },
+
+    render() {
+      if (!this.ok || !this.data || !this.target || STATE.viewMode !== "3d") return;
+      const w = Math.max(180, this.stage.clientWidth);
+      const h = Math.max(180, this.stage.clientHeight);
+      this.renderer.setSize(w, h, false);
+
+      const radius = Math.max(this.boundRadius * 12, 5000);
+      const sinPhi = Math.sin(this.phi), cosPhi = Math.cos(this.phi);
+      const sinTh = Math.sin(this.theta), cosTh = Math.cos(this.theta);
+
+      this.cam.near = 1;
+      this.cam.far = radius * 4;
+      this.cam.position.set(
+        this.target.x + radius * sinPhi * sinTh,
+        this.target.y + radius * cosPhi,
+        this.target.z + radius * sinPhi * cosTh
+      );
+      this.cam.up.set(0, 1, 0);
+      this.cam.lookAt(this.target);
+      this.cam.updateMatrixWorld();
+
+      const padTop = 34, padBot = 28, padLeft = 30, padRight = 30;
+      const availW = Math.max(60, w - padLeft - padRight);
+      const availH = Math.max(60, h - padTop - padBot);
+      const worldPerPx = (this.boundRadius * 2.15) / Math.min(availW, availH);
+
+      const cxPx = padLeft + availW * 0.5;
+      const cyPx = padTop + availH * 0.5;
+      this.cam.left = -cxPx * worldPerPx;
+      this.cam.right = (w - cxPx) * worldPerPx;
+      this.cam.top = cyPx * worldPerPx;
+      this.cam.bottom = -(h - cyPx) * worldPerPx;
+      this.cam.updateProjectionMatrix();
+
+      this.renderer.clear();
+      this.renderer.render(this.scene, this.cam);
+
+      const pr = v => {
+        const p = v.clone().project(this.cam);
+        return [(p.x * 0.5 + 0.5) * w, (-p.y * 0.5 + 0.5) * h];
+      };
+      this.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      this.svg.innerHTML = build3DProjectedOverlaySVG(this.data, this.geomMeta, pr, w, h);
+    }
+  };
+
+  function svgFloatText(x, y, text, fillCol, anchor, w, h) {
+    const cx = clamp(x, 12, w - 12);
+    const cy = clamp(y, 14, h - 18);
+    return `<text class="dim-lbl" font-size="11" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" fill="${fillCol}" text-anchor="${anchor}">${text}</text>`;
+  }
+
+  function build3DProjectedOverlaySVG(r, meta, pr, w, h) {
+    const { D, d, R, r: rBr, sinB, cosB, isRight, alpha, alphaRad, H, H_vis, e } = r;
+    const u = unitLbl();
+    const { xRight } = meta;
+
+    let out = `<defs>
+      <marker id="o3YS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#f2b705"/></marker>
+      <marker id="o3YE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#f2b705"/></marker>
+      <marker id="o3BS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#38bdf8"/></marker>
+      <marker id="o3BE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#38bdf8"/></marker>
+      <marker id="o3OS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#f59e0b"/></marker>
+      <marker id="o3OE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#f59e0b"/></marker>
+    </defs>`;
+
+    // 1. D (жовтий) — праворуч від правого торця магістралі по середині висоти
+    const dOffX = xRight + Math.max(14, D * 0.14);
+    const [dT_x, dT_y] = pr(new THREE.Vector3(dOffX, R, 0));
+    const [dB_x, dB_y] = pr(new THREE.Vector3(dOffX, -R, 0));
+    const [mT_x, mT_y] = pr(new THREE.Vector3(xRight, R, 0));
+    const [mB_x, mB_y] = pr(new THREE.Vector3(xRight, -R, 0));
+    out += `<line x1="${mT_x.toFixed(1)}" y1="${mT_y.toFixed(1)}" x2="${dT_x.toFixed(1)}" y2="${dT_y.toFixed(1)}" stroke="rgba(242,183,5,0.4)" stroke-width="0.95"/>`;
+    out += `<line x1="${mB_x.toFixed(1)}" y1="${mB_y.toFixed(1)}" x2="${dB_x.toFixed(1)}" y2="${dB_y.toFixed(1)}" stroke="rgba(242,183,5,0.4)" stroke-width="0.95"/>`;
+    out += `<line x1="${dT_x.toFixed(1)}" y1="${dT_y.toFixed(1)}" x2="${dB_x.toFixed(1)}" y2="${dB_y.toFixed(1)}" stroke="#f2b705" stroke-width="1.25" marker-start="url(#o3YS)" marker-end="url(#o3YE)"/>`;
+
+    let dLblX = (dT_x + dB_x) * 0.5 + 7;
+    let dLblY = (dT_y + dB_y) * 0.5 + 4;
+    let dLblAnchor = "start";
+    if (dLblX > w - 68) {
+      dLblX = Math.min(w - 10, (dT_x + dB_x) * 0.5);
+      dLblY = Math.min(dT_y, dB_y) - 8;
+      dLblAnchor = "end";
+    }
+
+    // 2. d (блакитний) — над верхньою фаскою патрубка (по H_vis)
+    const dLift = Math.max(14, d * 0.2);
+    const pBL = new THREE.Vector3(-H_vis * cosB - rBr * sinB, H_vis * sinB - rBr * cosB, e);
+    const pBR = new THREE.Vector3(-H_vis * cosB + rBr * sinB, H_vis * sinB + rBr * cosB, e);
+    const pBL_off = new THREE.Vector3(-(H_vis + dLift) * cosB - rBr * sinB, (H_vis + dLift) * sinB - rBr * cosB, e);
+    const pBR_off = new THREE.Vector3(-(H_vis + dLift) * cosB + rBr * sinB, (H_vis + dLift) * sinB + rBr * cosB, e);
+    const pBM_lbl = new THREE.Vector3(-(H_vis + dLift + Math.max(15, d * 0.22)) * cosB, (H_vis + dLift + Math.max(15, d * 0.22)) * sinB, e);
+
+    const [bL1x, bL1y] = pr(pBL), [bR1x, bR1y] = pr(pBR);
+    const [bL2x, bL2y] = pr(pBL_off), [bR2x, bR2y] = pr(pBR_off);
+    const [bMlx, bMly] = pr(pBM_lbl);
+
+    out += `<line x1="${bL1x.toFixed(1)}" y1="${bL1y.toFixed(1)}" x2="${bL2x.toFixed(1)}" y2="${bL2y.toFixed(1)}" stroke="rgba(56,189,248,0.42)" stroke-width="0.95"/>`;
+    out += `<line x1="${bR1x.toFixed(1)}" y1="${bR1y.toFixed(1)}" x2="${bR2x.toFixed(1)}" y2="${bR2y.toFixed(1)}" stroke="rgba(56,189,248,0.42)" stroke-width="0.95"/>`;
+    out += `<line x1="${bL2x.toFixed(1)}" y1="${bL2y.toFixed(1)}" x2="${bR2x.toFixed(1)}" y2="${bR2y.toFixed(1)}" stroke="#38bdf8" stroke-width="1.25" marker-start="url(#o3BS)" marker-end="url(#o3BE)"/>`;
+    out += svgFloatText(bMlx, bMly - 2, `d=${fmtShort(d, 1)} ${u}`, "#38bdf8", "middle", w, h);
+
+    // 3. H (блакитний) — на протилежному вільному боці від нахилу (підпис завжди реальний H!)
+    const hSide = isRight ? -1 : 1;
+    const hOffX = hSide * Math.max(R * 0.9, rBr + Math.max(28, D * 0.22));
+    const [hTopSrcX, hTopSrcY] = pr(new THREE.Vector3(-H_vis * cosB, H_vis * sinB, e));
+    const [hBotSrcX, hBotSrcY] = pr(new THREE.Vector3(0, 0, e));
+    const [hTopX, hTopY] = pr(new THREE.Vector3(hOffX, H_vis * sinB, e));
+    const [hBotX, hBotY] = pr(new THREE.Vector3(hOffX, 0, e));
+
+    out += `<line x1="${hTopSrcX.toFixed(1)}" y1="${hTopSrcY.toFixed(1)}" x2="${hTopX.toFixed(1)}" y2="${hTopY.toFixed(1)}" stroke="rgba(56,189,248,0.42)" stroke-width="0.95" stroke-dasharray="4,3"/>`;
+    out += `<line x1="${hBotSrcX.toFixed(1)}" y1="${hBotSrcY.toFixed(1)}" x2="${hBotX.toFixed(1)}" y2="${hBotY.toFixed(1)}" stroke="rgba(56,189,248,0.42)" stroke-width="0.95" stroke-dasharray="4,3"/>`;
+    out += `<line x1="${hTopX.toFixed(1)}" y1="${hTopY.toFixed(1)}" x2="${hBotX.toFixed(1)}" y2="${hBotY.toFixed(1)}" stroke="#38bdf8" stroke-width="1.25" marker-start="url(#o3BS)" marker-end="url(#o3BE)"/>`;
+    out += svgFloatText((hTopX + hBotX) * 0.5 + hSide * 7, (hTopY + hBotY) * 0.5 + 4, `H=${fmtShort(H, 0)}`, "#38bdf8", hSide > 0 ? "start" : "end", w, h);
+
+    // 4. α (бурштиновий) — у вільному темному просторі на гострому боці НАД магістраллю
+    const acuteDir = isRight ? 1 : -1;
+    const yTopM = Math.sqrt(Math.max(0, R * R - e * e));
+    const vX = acuteDir * (yTopM * Math.abs(cosB) + rBr) / sinB;
+    const vY = yTopM;
+    const arcR = Math.max(42, D * 0.32);
+    const arcPts = [];
+    for (let i = 0; i <= 18; i++) {
+      const a = (alphaRad * i) / 18;
+      arcPts.push(pr(new THREE.Vector3(vX + acuteDir * arcR * Math.cos(a), vY + arcR * Math.sin(a), e)));
+    }
+    const [vxPx, vyPx] = pr(new THREE.Vector3(vX, vY, e));
+    const [vLx, vLy] = pr(new THREE.Vector3(vX + acuteDir * arcR * 1.16, vY, e));
+    out += `<line x1="${vxPx.toFixed(1)}" y1="${vyPx.toFixed(1)}" x2="${vLx.toFixed(1)}" y2="${vLy.toFixed(1)}" stroke="rgba(245,158,11,0.45)" stroke-width="0.95" stroke-dasharray="3,2.5"/>`;
+    out += `<path d="${arcPts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}" fill="none" stroke="#f59e0b" stroke-width="1.45"/>`;
+    const [aLblX, aLblY] = pr(new THREE.Vector3(vX + acuteDir * (arcR + 13) * Math.cos(alphaRad * 0.5), vY + (arcR + 13) * Math.sin(alphaRad * 0.5), e));
+    out += svgFloatText(aLblX + acuteDir * 4, aLblY + 3, `α=${fmtDeg(alpha)}°`, "#fbbf24", acuteDir > 0 ? "start" : "end", w, h);
+
+    // 5. e (бурштиновий, ТІЛЬКИ коли e > 0) — під магістраллю + екранний захист від колізії з D
+    if (e > 0.01) {
+      const zY = -R - Math.max(18, D * 0.15);
+      const [eA0x, eA0y] = pr(new THREE.Vector3(0, -R, 0));
+      const [eB0x, eB0y] = pr(new THREE.Vector3(0, -R, e));
+      const [eA1x, eA1y] = pr(new THREE.Vector3(0, zY, 0));
+      const [eB1x, eB1y] = pr(new THREE.Vector3(0, zY, e));
+      out += `<line x1="${eA0x.toFixed(1)}" y1="${eA0y.toFixed(1)}" x2="${eA1x.toFixed(1)}" y2="${eA1y.toFixed(1)}" stroke="rgba(245,158,11,0.5)" stroke-width="0.95" stroke-dasharray="3,2.5"/>`;
+      out += `<line x1="${eB0x.toFixed(1)}" y1="${eB0y.toFixed(1)}" x2="${eB1x.toFixed(1)}" y2="${eB1y.toFixed(1)}" stroke="rgba(245,158,11,0.5)" stroke-width="0.95" stroke-dasharray="3,2.5"/>`;
+      out += `<line x1="${eA1x.toFixed(1)}" y1="${eA1y.toFixed(1)}" x2="${eB1x.toFixed(1)}" y2="${eB1y.toFixed(1)}" stroke="#f59e0b" stroke-width="1.35" marker-start="url(#o3OS)" marker-end="url(#o3OE)"/>`;
+
+      let eLblX = (eA1x + eB1x) * 0.5;
+      let eLblY = Math.max(eA1y, eB1y) + 14;
+      if (Math.abs(dLblY - eLblY) < 16 && Math.abs(dLblX - eLblX) < 90) {
+        if (eLblY + 18 <= h - 18) eLblY += 18;
+        else dLblY -= 18;
+      }
+      out += svgFloatText(eLblX, eLblY, `e=${fmtShort(e, 1)} ${u}`, "#fbbf24", "middle", w, h);
+    }
+
+    out += svgFloatText(dLblX, dLblY, `D=${fmtShort(D, 1)} ${u}`, "#f2b705", dLblAnchor, w, h);
+    return out;
+  }
+
+  function render2D(r) {
+    const svg = document.getElementById("vp-svg-2d");
+    const stage = document.getElementById("vp-stage");
+    const w = Math.max(200, stage.clientWidth || 340);
+    const h = Math.max(200, stage.clientHeight || 260);
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+    const { D, d, R, r: rBr, sinB, cosB, isRight, alpha, alphaRad, H, H_vis, e } = r;
+    const u = unitLbl();
+
+    const padEnd = Math.max(D * 0.45, 55);
+    const xLeft = Math.min(-D * 0.95, r.xMinH - padEnd);
+    const xRight = Math.max(D * 0.95, r.xMaxH + padEnd);
+    const bTopLXw = -H_vis * cosB - rBr * sinB, bTopLYw = H_vis * sinB - rBr * cosB;
+    const bTopRXw = -H_vis * cosB + rBr * sinB, bTopRYw = H_vis * sinB + rBr * cosB;
+
+    const minX = Math.min(xLeft, bTopLXw, bTopRXw);
+    const maxX = Math.max(xRight, bTopLXw, bTopRXw);
+    const minY = -R;
+    const maxY = Math.max(R, bTopLYw, bTopRYw);
+
+    const padTop = 36, padBot = 32, padLeft = 34, padRight = e > 0.01 ? 88 : 54;
+    const availW = Math.max(60, w - padLeft - padRight);
+    const availH = Math.max(60, h - padTop - padBot);
+    const sc = Math.min(availW / (maxX - minX), availH / (maxY - minY));
+    const cxPx = padLeft + availW * 0.5, cyPx = padTop + availH * 0.5;
+    const cxW = (minX + maxX) * 0.5, cyW = (minY + maxY) * 0.5;
+    const pr = (x, y) => [cxPx + (x - cxW) * sc, cyPx - (y - cyW) * sc];
+
+    const [mL, mTop] = pr(xLeft, R);
+    const [mR, mBot] = pr(xRight, -R);
+    const [oX, oY] = pr(0, 0);
+
+    const sadPts = [];
+    for (let i = 0; i <= 36; i++) {
+      const phiG = (Math.PI * i) / 36;
+      const t = r.tOfGeom(phiG);
+      const cp = Math.cos(phiG);
+      sadPts.push(pr(-t * cosB - rBr * cp * sinB, t * sinB - rBr * cp * cosB));
+    }
+    const [bTopLX, bTopLY] = pr(bTopLXw, bTopLYw);
+    const [bTopRX, bTopRY] = pr(bTopRXw, bTopRYw);
+    const [bAxX, bAxY] = pr(-H_vis * cosB, H_vis * sinB);
+
+    let out = `<defs>
+      <marker id="d2S" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#f2b705"/></marker>
+      <marker id="d2E" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#f2b705"/></marker>
+      <marker id="d2BS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#38bdf8"/></marker>
+      <marker id="d2BE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#38bdf8"/></marker>
+    </defs>`;
+
+    out += `<rect x="${mL.toFixed(1)}" y="${mTop.toFixed(1)}" width="${(mR - mL).toFixed(1)}" height="${(mBot - mTop).toFixed(1)}" fill="rgba(242,183,5,0.22)" stroke="#f2b705" stroke-width="1.8"/>`;
+    out += `<line x1="${(mL - 6).toFixed(1)}" y1="${oY.toFixed(1)}" x2="${(mR + 6).toFixed(1)}" y2="${oY.toFixed(1)}" stroke="#93c5fd" stroke-width="1.1" stroke-dasharray="6,3.5"/>`;
+
+    const brPath = `M${bTopLX.toFixed(1)},${bTopLY.toFixed(1)} L${bTopRX.toFixed(1)},${bTopRY.toFixed(1)} ` + [...sadPts].reverse().map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ") + " Z";
+    out += `<path d="${brPath}" fill="rgba(21,101,192,0.3)" stroke="#38bdf8" stroke-width="1.7"/>`;
+    out += `<line x1="${oX.toFixed(1)}" y1="${oY.toFixed(1)}" x2="${bAxX.toFixed(1)}" y2="${bAxY.toFixed(1)}" stroke="#93c5fd" stroke-width="1.1" stroke-dasharray="6,3.5"/>`;
+    out += `<path d="${sadPts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}" fill="none" stroke="#f59e0b" stroke-width="2.5"/>`;
+
+    const dLineX = Math.min(w - (e > 0.01 ? 82 : 18), mR + 10);
+    out += `<line x1="${dLineX.toFixed(1)}" y1="${mTop.toFixed(1)}" x2="${dLineX.toFixed(1)}" y2="${mBot.toFixed(1)}" stroke="#f2b705" stroke-width="1.25" marker-start="url(#d2S)" marker-end="url(#d2E)"/>`;
+    out += svgFloatText(dLineX - 4, (mTop + mBot) * 0.5 + 4, `D=${fmtShort(D, 1)}`, "#f2b705", "end", w, h);
+
+    const dx = bTopRX - bTopLX, dy = bTopRY - bTopLY;
+    const len = Math.hypot(dx, dy) || 1;
+    let nx = -dy / len, ny = dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    const p1x = bTopLX + nx * 11, p1y = bTopLY + ny * 11;
+    const p2x = bTopRX + nx * 11, p2y = bTopRY + ny * 11;
+    out += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#38bdf8" stroke-width="1.25" marker-start="url(#d2BS)" marker-end="url(#d2BE)"/>`;
+    out += svgFloatText((p1x + p2x) * 0.5 + nx * 11, (p1y + p2y) * 0.5 + ny * 11, `d=${fmtShort(d, 1)} ${u}`, "#38bdf8", "middle", w, h);
+
+    const hLineX = isRight
+      ? clamp(Math.min(bTopLX, oX) - 22, 42, w - 60)
+      : clamp(Math.max(bTopRX, oX) + 22, 40, w - (e > 0.01 ? 90 : 48));
+    out += `<line x1="${bAxX.toFixed(1)}" y1="${bAxY.toFixed(1)}" x2="${hLineX.toFixed(1)}" y2="${bAxY.toFixed(1)}" stroke="rgba(56,189,248,0.45)" stroke-width="1" stroke-dasharray="4,3"/>`;
+    out += `<line x1="${oX.toFixed(1)}" y1="${oY.toFixed(1)}" x2="${hLineX.toFixed(1)}" y2="${oY.toFixed(1)}" stroke="rgba(56,189,248,0.45)" stroke-width="1" stroke-dasharray="4,3"/>`;
+    out += `<line x1="${hLineX.toFixed(1)}" y1="${bAxY.toFixed(1)}" x2="${hLineX.toFixed(1)}" y2="${oY.toFixed(1)}" stroke="#38bdf8" stroke-width="1.25" marker-start="url(#d2BS)" marker-end="url(#d2BE)"/>`;
+    out += svgFloatText(hLineX + (isRight ? -6 : 6), (bAxY + oY) * 0.5 + 4, `H=${fmtShort(H, 0)}`, "#38bdf8", isRight ? "end" : "start", w, h);
+
+    const acuteDir = isRight ? 1 : -1;
+    const [vx2, vy2] = pr(acuteDir * (R * Math.abs(cosB) + rBr) / sinB, R);
+    const arcR = 24;
+    const ex = vx2 + acuteDir * arcR * Math.cos(alphaRad), ey = vy2 - arcR * Math.sin(alphaRad);
+    out += `<path d="M${(vx2 + acuteDir * arcR).toFixed(1)},${vy2.toFixed(1)} A${arcR},${arcR} 0 0,${isRight ? 0 : 1} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="#f59e0b" stroke-width="1.45"/>`;
+    out += svgFloatText(vx2 + acuteDir * (arcR + 10) * Math.cos(alphaRad * 0.5), vy2 - (arcR + 10) * Math.sin(alphaRad * 0.5), `α=${fmtDeg(alpha)}°`, "#fbbf24", isRight ? "start" : "end", w, h);
+
+    if (e > 0.01) {
+      const boxW = 72, boxH = 78, bx = w - boxW - 8, by = h - boxH - 8;
+      const ecx = bx + boxW * 0.5, ecy = by + boxH * 0.62;
+      const mr = 20, brHalf = mr * (d / D), ePx = mr * (e / R);
+      out += `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="10" fill="rgba(10,16,29,0.88)" stroke="#263c5e" stroke-width="1.2"/>`;
+      out += `<circle cx="${ecx.toFixed(1)}" cy="${ecy.toFixed(1)}" r="${mr}" fill="rgba(242,183,5,0.22)" stroke="#f2b705" stroke-width="1.5"/>`;
+      const bLeft = ecx + ePx - brHalf, bTop = by + 16, bH = ecy - bTop - Math.sqrt(Math.max(0, mr * mr - ePx * ePx)) + 4;
+      out += `<rect x="${bLeft.toFixed(1)}" y="${bTop}" width="${(brHalf * 2).toFixed(1)}" height="${Math.max(10, bH).toFixed(1)}" fill="rgba(21,101,192,0.38)" stroke="#38bdf8" stroke-width="1.3"/>`;
+      out += `<text font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="800" x="${ecx.toFixed(1)}" y="${(by + 11).toFixed(1)}" fill="#fbbf24" text-anchor="middle">e=${fmtShort(e, 1)}</text>`;
+    }
+
+    svg.innerHTML = out;
+  }
+
+  // =========================================================================
+  // 4. ГРАФІК РОЗГОРТКИ ПАТРУБКА ТА ГРАФІК ОТВОРУ В ОСНОВНІЙ ТРУБІ
+  // =========================================================================
+  function buildPatternGraphSVG(r, isShop) {
+    const W = 440, H = 315, padL = 28, padR = 28, padT = 42, padB = 36;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const u = unitLbl(), n = r.n, pts = r.points;
+    const fVal = v => (isShop ? fmtShop(v) : fmtLen(v, 2));
+    const labelStep = n <= 12 ? 1 : (n <= 16 ? 2 : (n <= 24 ? 3 : 4));
+
+    const yEnd = H - padB;
+    const hMax = Math.max(0.01, r.saddleDepth);
+    const ratioL = clamp(r.Lmin / Math.max(0.01, r.Lmax), 0.24, 0.54);
+    const yBase = yEnd - clamp(plotH * ratioL * 0.85, 56, 90);
+    const hAvail = Math.max(76, (yBase - padT) - 24);
+    const curvePts = pts.map(p => [padL + (p.i / n) * plotW, yBase - (p.hMm / hMax) * hAvail]);
+
+    let maxIdx = 0;
+    pts.forEach((p, idx) => { if (p.hMm > pts[maxIdx].hMm) maxIdx = idx; });
+    const [mx, myTop] = curvePts[maxIdx];
+
+    let out = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="psS" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto"><path d="M6,0.5 L0,3 L6,5.5 Z" fill="#cbd5e1"/></marker>
+        <marker id="psE" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0.5 L6,3 L0,5.5 Z" fill="#cbd5e1"/></marker>
+      </defs>`;
+
+    for (let i = 0; i <= n; i++) {
+      const x = padL + (i / n) * plotW;
+      out += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${yEnd}" stroke="rgba(148,163,184,0.12)" stroke-width="0.9"/>`;
+    }
+
+    out += `<text font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" x="${padL}" y="20" fill="#93c5fd">l = ${fVal(r.stepL)} ${u}</text>`;
+    out += `<text font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" x="${W - padR}" y="20" fill="#f2b705" text-anchor="end">L max = ${fVal(r.Lmax)} ${u}</text>`;
+
+    const polyD = `M${padL},${yEnd.toFixed(1)} ` + curvePts.map(c => `L${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ") + ` L${W - padR},${yEnd.toFixed(1)} Z`;
+    out += `<path d="${polyD}" fill="rgba(242,183,5,0.13)"/>`;
+    out += `<line x1="${padL}" y1="${yEnd.toFixed(1)}" x2="${W - padR}" y2="${yEnd.toFixed(1)}" stroke="#64748b" stroke-width="1.8"/>`;
+    out += `<line x1="${padL}" y1="${yBase.toFixed(1)}" x2="${W - padR}" y2="${yBase.toFixed(1)}" stroke="rgba(148,163,184,0.55)" stroke-width="1.3" stroke-dasharray="6,3.5"/>`;
+    out += `<path d="${curvePts.map((c, i) => `${i === 0 ? "M" : "L"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ")}" fill="none" stroke="#f2b705" stroke-width="2.8" stroke-linejoin="round"/>`;
+
+    const hLblRight = mx < W * 0.65;
+    out += `<line x1="${mx.toFixed(1)}" y1="${(yBase - 1).toFixed(1)}" x2="${mx.toFixed(1)}" y2="${(myTop + 2).toFixed(1)}" stroke="#e2e8f0" stroke-width="1.5" marker-start="url(#psS)" marker-end="url(#psE)"/>`;
+    out += `<text font-family="JetBrains Mono, monospace" font-size="12" font-weight="900" x="${(mx + (hLblRight ? 9 : -9)).toFixed(1)}" y="${((yBase + myTop) * 0.5 + 4).toFixed(1)}" fill="#ffffff" text-anchor="${hLblRight ? "start" : "end"}">h = ${fVal(r.saddleDepth)}</text>`;
+
+    const lMidY = (yEnd + yBase) * 0.5;
+    out += `<line x1="${mx.toFixed(1)}" y1="${(yEnd - 1).toFixed(1)}" x2="${mx.toFixed(1)}" y2="${(yBase + 1).toFixed(1)}" stroke="#38bdf8" stroke-width="1.5" marker-start="url(#psS)" marker-end="url(#psE)"/>`;
+    out += `<rect x="${(mx + (hLblRight ? 6 : -132)).toFixed(1)}" y="${(lMidY - 10).toFixed(1)}" width="126" height="19" rx="5" fill="#0d1524" fill-opacity="0.92"/>`;
+    out += `<text font-family="JetBrains Mono, monospace" font-size="12" font-weight="900" x="${(mx + (hLblRight ? 10 : -10)).toFixed(1)}" y="${(lMidY + 4).toFixed(1)}" fill="#38bdf8" text-anchor="${hLblRight ? "start" : "end"}">L = ${fVal(r.Lmin)} ${u}</text>`;
+
+    pts.forEach((p, idx) => {
+      const [cx, cy] = curvePts[idx];
+      out += `<line x1="${cx.toFixed(1)}" y1="${yBase.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="rgba(242,183,5,0.36)" stroke-width="1.1"/>`;
+      out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.8" fill="#f2b705"/>`;
+      if (idx % labelStep === 0 || idx === n) {
+        out += `<text font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="800" x="${cx.toFixed(1)}" y="${(cy - 9).toFixed(1)}" fill="#f1f5f9" text-anchor="middle">h${p.i}</text>`;
+        out += `<text font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="800" x="${cx.toFixed(1)}" y="${(yBase + 15).toFixed(1)}" fill="#cbd5e1" text-anchor="middle">P${p.i}</text>`;
+      }
+    });
+
+    out += `<text font-family="JetBrains Mono, monospace" font-size="11" font-weight="800" x="${padL + 2}" y="${(yEnd - 6).toFixed(1)}" fill="#cbd5e1">кінець труби</text>`;
+    out += `<text font-family="JetBrains Mono, monospace" font-size="11" font-weight="800" x="${W - padR}" y="${(H - 10).toFixed(1)}" fill="#cbd5e1" text-anchor="end">π·d = ${fVal(r.circ)} ${u}</text>`;
+    out += `</svg>`;
+    return out;
+  }
+
+  function buildHoleGraphSVG(r, isShop) {
+    const W = 440, H = 250, padL = 36, padR = 54, padT = 34, padB = 32;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const u = unitLbl();
+    const fVal = v => (isShop ? fmtShop(v) : fmtLen(v, 2));
+
+    const spanX = Math.max(1, r.holeLen);
+    const spanA = Math.max(1, r.holeWidth);
+    const sc = Math.min(plotH / spanX, plotW / spanA) * 0.88;
+    const cx = padL + plotW * 0.5;
+    const cy = padT + plotH * 0.5;
+    const midX = (r.xMinH + r.xMaxH) * 0.5;
+    const midA = (r.aMinH + r.aMaxH) * 0.5;
+
+    const mapPt = (x, arc) => [cx + (arc - midA) * sc, cy - (x - midX) * sc];
+    const polyPts = r.holeAll.map(p => mapPt(p.x, p.arc));
+    const pathD = polyPts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ") + " Z";
+
+    let out = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    out += `<text font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800" x="14" y="20" fill="#93c5fd">довжина ${fVal(r.holeLen)} ${u}</text>`;
+    out += `<text font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800" x="${W - 14}" y="20" fill="#f2b705" text-anchor="end">ширина ${fVal(r.holeWidth)} ${u}</text>`;
+
+    const [ax0] = mapPt(r.xMaxH, 0);
+    out += `<line x1="${ax0.toFixed(1)}" y1="${(padT - 6).toFixed(1)}" x2="${ax0.toFixed(1)}" y2="${(H - padB + 4).toFixed(1)}" stroke="rgba(148,163,184,0.45)" stroke-width="1" stroke-dasharray="5,3"/>`;
+    out += `<line x1="${(padL - 8).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(W - padR + 8).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="5,3"/>`;
+
+    out += `<path d="${pathD}" fill="rgba(242,183,5,0.13)" stroke="#f2b705" stroke-width="2.4" stroke-linejoin="round"/>`;
+
+    const halfN = Math.floor(r.n / 2);
+    const stepLbl = halfN <= 4 ? 1 : (halfN <= 8 ? 2 : 4);
+    for (let i = 0; i <= halfN; i++) {
+      const [px, py] = mapPt(r.holeAll[i].x, r.holeAll[i].arc);
+      out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.5" fill="#f2b705"/>`;
+      if (i % stepLbl === 0 || i === halfN) {
+        out += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${(W - 36).toFixed(1)}" y2="${py.toFixed(1)}" stroke="rgba(148,163,184,0.28)" stroke-width="0.9"/>`;
+        out += `<text font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="800" x="${(W - 10).toFixed(1)}" y="${(py + 3.5).toFixed(1)}" fill="#cbd5e1" text-anchor="end">P${i}</text>`;
+      }
+    }
+
+    out += `<text font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" x="14" y="${(H - 10).toFixed(1)}" fill="#94a3b8">π·D = ${fVal(r.mainCirc)} ${u} (основна труба)</text>`;
+    out += `</svg>`;
+    return out;
+  }
+
+  function renderResults(r) {
+    const flow = document.getElementById("patterns-flow");
+    const u = unitLbl(), isShop = STATE.tab === "pipe";
+    const fVal = v => (isShop ? fmtShop(v) : fmtLen(v, 2));
+
+    const cardinal = (i, n) => {
+      if (i === 0 || i === n) return "0° гостр.";
+      if (i * 4 === n) return "90° бік";
+      if (i * 2 === n) return "180° тупий";
+      if (i * 4 === 3 * n) return "270° бік";
+      return "";
+    };
+
+    const branchRowsHtml = r.points.map(p => {
+      const tag = cardinal(p.i, r.n);
+      return `<tr>
+        <td class="p-code">P${p.i}</td>
+        <td class="p-val">${fVal(p.pMm)}${tag ? `<span class="cardinal-tag">${tag}</span>` : ""}</td>
+        <td class="h-code">h${p.i}</td>
+        <td class="h-val num">${fVal(p.hMm)}</td>
+        <td class="tot-val num">${fVal(p.totalMm)}</td>
+      </tr>`;
+    }).join("");
+
+    const holeRowsHtml = r.holeRows.map(row => `<tr>
+      <td class="p-code">P${row.i}</td>
+      <td class="h-val num">${row.kMm === null ? "—" : `k${row.i} ${fVal(row.kMm)}`}</td>
+      <td class="p-val num">${fVal(row.leftMm)}</td>
+      <td class="tot-val num">${fVal(row.rightMm)}</td>
+    </tr>`).join("");
+
+    const guideHtml = isShop ? `
+      <div class="pipe-steps-card">
+        <div class="pipe-step-row"><span class="st-num">1</span><div><b>Обхват і поділки:</b> обхват патрубка <b>${fmtShop(r.circ)} ${u}</b> поділи на <b>${r.n}</b> рівних частин (крок <b>${fmtShop(r.stepL)} ${u}</b>) і проведи лінії <b>P0…P${r.n}</b>.</div></div>
+        <div class="pipe-step-row"><span class="st-num">2</span><div><b>Орієнтація:</b> <b>P0</b> — гострий бік врізки (найкоротша <b>${fmtShop(r.Lmin)} ${u}</b>), <b>P${r.n / 2}</b> — тупий бік, <b>P${Math.round(r.n / 4)}</b> і <b>P${Math.round((3 * r.n) / 4)}</b> — боки.</div></div>
+        <div class="pipe-step-row"><span class="st-num">3</span><div><b>Мітки сідла:</b> відклади від рівного торця труби значення <b>L+h</b> по кожній лінії (або зроби кільце <b>L = ${fmtShop(r.Lmin)} ${u}</b> і додай <b>h</b>).</div></div>
+        <div class="pipe-step-row"><span class="st-num">4</span><div><b>Отвір у магістралі:</b> по осі основної труби відклади кроки <b>k1…k${r.n / 2}</b> і в обидва боки по колу труби — відступи <b>вліво / вправо</b>.</div></div>
+      </div>` : "";
+
+    const dirTxt = r.isStraight ? `${fmtDeg(r.alpha)}°` : (r.isRight ? `${fmtDeg(r.alpha)}° →` : `← ${fmtDeg(r.alpha)}°`);
+    const eccTxt = r.e > 0.01 ? ` · <span class="c-sky">e=${fmtShort(r.e, 1)} ${u}</span>` : "";
+
+    flow.innerHTML = `
+      <div class="flow-summary">
+        <div>Ø${fmtLen(r.d, 2)} ${u} у трубу <span class="c-sky">Ø${fmtLen(r.D, 2)} ${u}</span> · α <span class="c-yellow">${dirTxt}</span>${eccTxt}</div>
+        <div>Найкоротша <span class="c-sky">${fmtLen(r.Lmin, 2)}</span> — найдовша <span class="c-yellow">${fmtLen(r.Lmax, 2)} ${u}</span></div>
+        <div class="c-muted">Глибина сідла <span class="c-yellow">${fmtLen(r.saddleDepth, 2)} ${u}</span> · отвір <span class="c-sky">${fmtLen(r.holeLen, 2)} × ${fmtLen(r.holeWidth, 2)} ${u}</span></div>
+        <div class="c-muted">π·d = ${fmtLen(r.circ, 2)} ${u} · крок l = ${fmtLen(r.stepL, 2)} ${u}</div>
+      </div>
+
+      <div class="flow-tabs">
+        <button class="flow-tab-btn ${isShop ? "active" : ""}" type="button" data-tab="pipe">📏 На трубі (цех)</button>
+        <button class="flow-tab-btn ${!isShop ? "active" : ""}" type="button" data-tab="exact">📐 Шаблон 1:1 (точний)</button>
+      </div>
+
+      ${guideHtml}
+
+      <section class="pat-section">
+        <div class="pat-sec-title">
+          <h2>Розгортка патрубка Ø${fmtShort(r.d, 1)}</h2>
+          <span>L+h: ${fVal(r.Lmin)} — ${fVal(r.Lmax)} ${u}</span>
+        </div>
+        <div class="pat-graph-frame">${buildPatternGraphSVG(r, isShop)}</div>
+        <div class="pat-table-card">
+          <table class="pat-table">
+            <thead>
+              <tr>
+                <th colspan="2">P (${u})</th>
+                <th colspan="2" class="num">h (${u})</th>
+                <th class="num">L+h (${u})</th>
+              </tr>
+            </thead>
+            <tbody>${branchRowsHtml}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="pat-section">
+        <div class="pat-sec-title">
+          <h2>Отвір в основній трубі</h2>
+          <span>${fVal(r.holeLen)} × ${fVal(r.holeWidth)} ${u}</span>
+        </div>
+        <div class="pat-graph-frame">${buildHoleGraphSVG(r, isShop)}</div>
+        <div class="pat-table-card">
+          <table class="pat-table">
+            <thead>
+              <tr>
+                <th>Точка</th>
+                <th class="num">k (${u})</th>
+                <th class="num">Вліво (${u})</th>
+                <th class="num">Вправо (${u})</th>
+              </tr>
+            </thead>
+            <tbody>${holeRowsHtml}</tbody>
+          </table>
+        </div>
+      </section>`;
+
+    flow.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.onclick = () => { STATE.tab = btn.dataset.tab; renderResults(solve()); };
+    });
+  }
+
+  // =========================================================================
+  // 5. ІНТЕРАКТИВНА БАЗА ТРУБ (BOTTOM-SHEET)
+  // =========================================================================
+  function openPipeDbModal(target) {
+    DB_UI.target = target;
+    DB_UI.search = "";
+    const inp = document.getElementById("db-search-inp");
+    inp.value = "";
+    document.getElementById("db-search-clr").classList.add("hidden");
+
+    if (target === "main") {
+      DB_UI.std = STATE.main.std;
+      DB_UI.mat = STATE.main.mat;
+      DB_UI.mode = STATE.main.custom ? "MANUAL" : "TABLE";
+      document.getElementById("db-modal-title").textContent = "База труб — магістраль D";
+    } else {
+      DB_UI.std = STATE.branch.std;
+      DB_UI.mat = STATE.branch.mat;
+      DB_UI.mode = STATE.branch.custom ? "MANUAL" : "TABLE";
+      document.getElementById("db-modal-title").textContent = "База труб — патрубок d";
+    }
+
+    renderPipeDbModal();
+    document.getElementById("pipe-db-modal").classList.add("open");
+  }
+
+  function renderPipeDbModal() {
+    const isMain = DB_UI.target === "main";
+    const isManual = DB_UI.mode === "MANUAL";
+    const u = unitLbl();
+
+    document.querySelectorAll("[data-db-unit]").forEach(b => b.classList.toggle("active", b.dataset.dbUnit === STATE.unit));
+    document.querySelectorAll("#db-std-row [data-std]").forEach(b => b.classList.toggle("active", b.dataset.std === DB_UI.std));
+    document.querySelectorAll("#db-mat-row [data-mat]").forEach(b => b.classList.toggle("active", b.dataset.mat === DB_UI.mat));
+    document.querySelectorAll("#db-mode-row [data-mode]").forEach(b => {
+      const m = b.dataset.mode;
+      b.className = "seg-btn" + (DB_UI.mode === m ? (m === "MANUAL" ? " active-gold" : " active") : "");
+    });
+
+    document.getElementById("db-search-wrap").classList.toggle("hidden", isManual);
+    document.getElementById("db-table-wrap").classList.toggle("hidden", isManual);
+    document.getElementById("db-manual-pane").classList.toggle("hidden", !isManual);
+
+    if (isManual) {
+      const pane = document.getElementById("db-manual-pane");
+      const curMm = isMain ? STATE.main.D : STATE.branch.d;
+      const curDisp = toDisp(curMm).toFixed(STATE.unit === "in" ? 3 : 2);
+      const hint = isMain ? `Зовнішній діаметр магістралі D (${u})` : `Зовнішній діаметр патрубка d (${u}) · ≤ ${fmtShort(STATE.main.D, 2)} ${u}`;
+      pane.innerHTML = `
+        <div class="sec-hdr">РУЧНИЙ ВВІД ДІАМЕТРА (${u.toUpperCase()})</div>
+        <div class="m-field">
+          <label for="man-od">${hint}</label>
+          <input class="m-inp" id="man-od" type="text" inputmode="decimal" value="${curDisp}" />
+        </div>
+        <button class="btn-pri" id="btn-man-apply" type="button" style="margin-top:4px">Застосувати діаметр</button>`;
+      document.getElementById("btn-man-apply").onclick = () => {
+        const raw = parseNum(document.getElementById("man-od").value);
+        const mm = STATE.unit === "in" ? raw * 25.4 : raw;
+        if (!(mm > 5)) { showToast("Введіть коректний діаметр > 5 mm"); return; }
+        if (isMain) {
+          STATE.main.custom = true; STATE.main.D = mm;
+          ensureBranchCompatible();
+        } else {
+          if (mm > STATE.main.D + 1e-6) {
+            showToast(`Патрубок d не може перевищувати D (${STATE.main.D.toFixed(1)} mm)`);
+            return;
+          }
+          STATE.branch.custom = true; STATE.branch.d = mm;
+          ensureBranchCompatible();
+        }
+        document.getElementById("pipe-db-modal").classList.remove("open");
+        updateUI();
+      };
+      return;
+    }
+
+    document.getElementById("db-thead").innerHTML = `<tr><th>DN</th><th>NPS</th><th class="r">Ø (${u})</th><th class="r">Стінка</th></tr>`;
+
+    const q = DB_UI.search.trim().toLowerCase().replace(",", ".");
+    const rows = PIPE_DB.filter(row => {
+      if (!q) return true;
+      const od = getOD(row, DB_UI.std, DB_UI.mat);
+      const str = `dn${row.dn} ${row.dn} ${row.nps} ${od.toFixed(2)} ${od.toFixed(1)}`.toLowerCase();
+      return str.includes(q);
+    });
+
+    const tbody = document.getElementById("db-tbody");
+    tbody.innerHTML = rows.map(row => {
+      const od = getOD(row, DB_UI.std, DB_UI.mat);
+      const wall = getWall(row, DB_UI.mat);
+      const disabled = !isMain && od > STATE.main.D + 1e-6;
+      const selected = isMain
+        ? (!STATE.main.custom && STATE.main.dn === row.dn && STATE.main.std === DB_UI.std && STATE.main.mat === DB_UI.mat)
+        : (!STATE.branch.custom && STATE.branch.dn === row.dn && STATE.branch.std === DB_UI.std && STATE.branch.mat === DB_UI.mat);
+
+      return `<tr class="${selected ? "selected" : ""} ${disabled ? "disabled" : ""}" data-dn="${row.dn}" data-dis="${disabled ? "1" : "0"}">
+        <td class="dn-col">DN${row.dn}${disabled ? `<span class="dis-badge">&gt; D</span>` : ""}</td>
+        <td class="nps-col">${row.nps}</td>
+        <td class="od-col r">${fmtShort(od, od % 1 === 0 ? 1 : 2)}</td>
+        <td class="w-col r">${fmtShort(wall, 1)}</td>
+      </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("tr").forEach(tr => {
+      tr.onclick = () => {
+        if (tr.dataset.dis === "1") {
+          showToast("Патрубок d не може бути більшим за D");
+          return;
+        }
+        const dn = parseInt(tr.dataset.dn, 10);
+        const row = PIPE_DB.find(x => x.dn === dn);
+        if (!row) return;
+        const od = getOD(row, DB_UI.std, DB_UI.mat);
+        if (isMain) {
+          STATE.main = { std: DB_UI.std, mat: DB_UI.mat, dn, custom: false, D: od };
+          ensureBranchCompatible();
+        } else {
+          STATE.branch = { std: DB_UI.std, mat: DB_UI.mat, dn, custom: false, d: od };
+          ensureBranchCompatible();
+        }
+        document.getElementById("pipe-db-modal").classList.remove("open");
+        updateUI();
+      };
+    });
+  }
+
+  // =========================================================================
+  // 6. ДРУК ТА ЕКСПОРТ 1:1 (ПАТРУБОК АБО ОТВІР У МАГІСТРАЛІ)
+  // =========================================================================
+  const PAPER_SIZES = { A4: { w: 210, h: 297 }, A3: { w: 297, h: 420 } };
+
+  function buildTrueScaleGeom(r, target) {
+    if (target === "hole") {
+      const pad = 12;
+      const W = r.holeWidth + 2 * pad;
+      const H = r.holeLen + 2 * pad;
+      const curve = [];
+      for (let i = 0; i <= 180; i++) {
+        const phi = (2 * Math.PI * i) / 180;
+        const x = r.holeXOfPhi(phi);
+        const arc = r.holeArcOfPhi(phi);
+        curve.push({ x: pad + (arc - r.aMinH), y: pad + (r.xMaxH - x) });
+      }
+      return { target: "hole", W, H, curve, r };
+    }
+    const W = r.circ, H = r.Lmax, curve = [];
+    for (let i = 0; i <= 180; i++) {
+      const f = i / 180, phi = 2 * Math.PI * f;
+      const h = Math.max(0, r.tMax - r.tOfPhi(phi));
+      curve.push({ x: f * W, y: r.Lmin + h });
+    }
+    return { target: "branch", W, H, baseY: r.Lmin, curve, r };
+  }
+
+  function planTiles(r, paperKey, target) {
+    const g = buildTrueScaleGeom(r, target), base = PAPER_SIZES[paperKey] || PAPER_SIZES.A4;
+    const margin = 10, overlap = 12, headerH = 14, footerH = 16;
+    const evalOrient = (pw, ph) => {
+      const printW = pw - 2 * margin, printH = ph - 2 * margin - headerH - footerH;
+      const stepX = Math.max(20, printW - overlap), stepY = Math.max(20, printH - overlap);
+      const cols = g.W <= printW ? 1 : 1 + Math.ceil((g.W - printW) / stepX);
+      const rows = g.H <= printH ? 1 : 1 + Math.ceil((g.H - printH) / stepY);
+      return { pw, ph, printW, printH, stepX, stepY, cols, rows, total: cols * rows };
+    };
+    const land = evalOrient(base.h, base.w), port = evalOrient(base.w, base.h);
+    const best = land.total <= port.total ? land : port;
+    const tiles = [];
+    for (let row = 0; row < best.rows; row++) {
+      for (let col = 0; col < best.cols; col++) {
+        tiles.push({ g, pageW: best.pw, pageH: best.ph, margin, headerH, printW: best.printW, printH: best.printH, row, col, x0: col * best.stepX, y0: row * best.stepY });
+      }
+    }
+    return tiles;
+  }
+
+  function renderTileSVG(tile, idx, total) {
+    const { g, pageW, pageH, margin, headerH, printW, printH, row, col, x0, y0 } = tile;
+    const r = g.r, boxX = margin, boxY = margin + headerH, cid = `cp_${idx}_${row}_${col}`;
+    const sx = gx => boxX + (gx - x0), sy = gy => boxY + (gy - y0);
+    const dirLbl = r.isStraight ? `${r.alpha.toFixed(1)}°` : (r.isRight ? `${r.alpha.toFixed(1)}°→` : `←${r.alpha.toFixed(1)}°`);
+
+    let shapeSvg = "", titleTxt = "", subTxt = "";
+    if (g.target === "hole") {
+      const dPath = g.curve.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.x).toFixed(2)},${sy(pt.y).toFixed(2)}`).join(" ") + " Z";
+      shapeSvg = `<path d="${dPath}" fill="none" stroke="#dc2626" stroke-width="0.65" stroke-linejoin="round"/>`;
+      titleTxt = `ОТВІР У МАГІСТРАЛІ Ø${r.D.toFixed(1)} ПІД Ø${r.d.toFixed(1)} · α=${dirLbl}`;
+      subTxt = `Отвір: ${r.holeLen.toFixed(2)} × ${r.holeWidth.toFixed(2)} mm · π·D = ${r.mainCirc.toFixed(1)} mm`;
+    } else {
+      const topPath = g.curve.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.x).toFixed(2)},${sy(g.H - pt.y).toFixed(2)}`).join(" ");
+      const fullPath = `${topPath} L${sx(g.W).toFixed(2)},${sy(g.H).toFixed(2)} L${sx(0).toFixed(2)},${sy(g.H).toFixed(2)} Z`;
+      shapeSvg = `
+        <line x1="${sx(0).toFixed(2)}" y1="${sy(g.H - g.baseY).toFixed(2)}" x2="${sx(g.W).toFixed(2)}" y2="${sy(g.H - g.baseY).toFixed(2)}" stroke="#2563eb" stroke-width="0.35" stroke-dasharray="4,2"/>
+        <path d="${fullPath}" fill="none" stroke="#dc2626" stroke-width="0.65" stroke-linejoin="round"/>`;
+      titleTxt = `ВРІЗКА Ø${r.d.toFixed(1)} У ТРУБУ Ø${r.D.toFixed(1)} · α=${dirLbl} · H=${r.H.toFixed(0)}`;
+      subTxt = `π·d = ${r.circ.toFixed(2)} mm · L = ${r.Lmin.toFixed(2)}..${r.Lmax.toFixed(2)} mm`;
+    }
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${pageW}mm" height="${pageH}mm" viewBox="0 0 ${pageW} ${pageH}">
+      <defs><clipPath id="${cid}"><rect x="${boxX}" y="${boxY}" width="${printW}" height="${printH}"/></clipPath></defs>
+      <rect x="0" y="0" width="${pageW}" height="${pageH}" fill="#ffffff"/>
+      <rect x="${boxX}" y="${boxY}" width="${printW}" height="${printH}" fill="none" stroke="#94a3b8" stroke-width="0.35" stroke-dasharray="2,2"/>
+      <text x="${boxX}" y="${margin + 4.5}" font-family="Inter, Arial, sans-serif" font-size="3.3" font-weight="800" fill="#0f172a">${titleTxt}</text>
+      <text x="${pageW - margin}" y="${margin + 4.5}" font-family="monospace" font-size="3.3" font-weight="800" fill="#0f172a" text-anchor="end">R${row + 1}-C${col + 1} (${idx + 1}/${total}) · 1:1</text>
+      <text x="${boxX}" y="${margin + 9.2}" font-family="monospace" font-size="2.7" fill="#475569">${subTxt}</text>
+      <g clip-path="url(#${cid})">${shapeSvg}</g>
+      <line x1="${boxX + 2}" y1="${pageH - margin - 5}" x2="${boxX + 102}" y2="${pageH - margin - 5}" stroke="#0f172a" stroke-width="0.5"/>
+      <text x="${boxX + 2}" y="${pageH - margin - 1}" font-family="monospace" font-size="2.8" font-weight="800" fill="#0f172a">КАЛІБРОВКА: 100.0 mm (1:1)</text>
+    </svg>`;
+  }
+
+  function updatePrintModal() {
+    const r = solve();
+    document.querySelectorAll("#print-target-row [data-ptarget]").forEach(b => b.classList.toggle("active", b.dataset.ptarget === STATE.printTarget));
+    document.querySelectorAll("#print-modal [data-paper]").forEach(b => b.classList.toggle("active", b.dataset.paper === STATE.printPaper));
+    const a4 = planTiles(r, "A4", STATE.printTarget), a3 = planTiles(r, "A3", STATE.printTarget);
+    document.getElementById("lbl-a4-pages").textContent = `сторінок: ${a4.length}`;
+    document.getElementById("lbl-a3-pages").textContent = `сторінок: ${a3.length}`;
+    const cur = STATE.printPaper === "A3" ? a3 : a4;
+    const dirLbl = r.isStraight ? `${r.alpha.toFixed(1)}°` : (r.isRight ? `${r.alpha.toFixed(1)}° →` : `← ${r.alpha.toFixed(1)}°`);
+    document.getElementById("print-meta").innerHTML = `Патрубок <b>Ø${r.d.toFixed(2)} mm</b> у трубу <b>Ø${r.D.toFixed(1)} mm</b> · α=${dirLbl} · H=${r.H.toFixed(0)} mm`;
+    document.getElementById("lbl-tile-info").textContent = `${STATE.printPaper} · ${cur.length} стор.`;
+    document.getElementById("print-preview-grid").innerHTML = cur.map((t, i) => `
+      <div class="tile-thumb">
+        ${renderTileSVG(t, i, cur.length)}
+        <span>R${t.row + 1}-C${t.col + 1} (${i + 1}/${cur.length})</span>
+      </div>`).join("");
+  }
+
+  // =========================================================================
+  // 7. ОНОВЛЕННЯ ІНТЕРФЕЙСУ ТА ОБРОБНИКИ ПОДІЙ
+  // =========================================================================
+  function updateUI() {
+    const r = solve(), u = unitLbl();
+
+    const eccActive = r.e > 0.01;
+    if (eccActive !== PREV_ECC_ACTIVE) {
+      PREV_ECC_ACTIVE = eccActive;
+      VIEW3D.resetOrbit(eccActive);
+    }
+
+    // Компактні картки труб
+    document.getElementById("lbl-main-sub").textContent = STATE.main.custom ? "Ручний" : STD_LABELS[STATE.main.std];
+    document.getElementById("txt-main-pipe").textContent = STATE.main.custom
+      ? `Ø${fmtShort(r.D, 1)} ${u}`
+      : `DN${STATE.main.dn} Ø${fmtShort(r.D, 1)}`;
+
+    document.getElementById("lbl-branch-sub").textContent = STATE.branch.custom ? "Ручний" : STD_LABELS[STATE.branch.std];
+    document.getElementById("txt-branch-pipe").textContent = STATE.branch.custom
+      ? `Ø${fmtShort(r.d, 1)} ${u}`
+      : `DN${STATE.branch.dn} Ø${fmtShort(r.d, 1)}`;
+
+    // Повзунок кута α (центр 90°)
+    document.getElementById("alpha-slider").value = r.tiltDeg;
+    const lblAlpha = document.getElementById("lbl-alpha-val");
+    if (r.isStraight) lblAlpha.textContent = "α = 90,0° (прямо)";
+    else if (!r.isRight) lblAlpha.textContent = `← α = ${fmtDeg(r.alpha)}°`;
+    else lblAlpha.textContent = `α = ${fmtDeg(r.alpha)}° →`;
+
+    // Дворівневе попередження по нормах зварювання (< 45° / < 30°)
+    const warnEl = document.getElementById("angle-warn");
+    if (r.alpha < 30) {
+      warnEl.className = "angle-warn is-red";
+      warnEl.textContent = "⛔ Кут < 30°: поза нормою (EN 13480-3 / AWS D1.1 / EN 1993-1-8) — немає доступу пальника до кореня шва.";
+    } else if (r.alpha < 45) {
+      warnEl.className = "angle-warn is-amber";
+      warnEl.textContent = "⚠ Кут < 45°: поза нормою для труб під тиском (EN 13480-3 / ASME B31.3). Допустимо лише для вентиляції, безнапірних ліній та металоконструкцій (від 30°).";
+    } else {
+      warnEl.className = "angle-warn hidden";
+      warnEl.textContent = "";
+    }
+
+    // Повзунок висоти H
+    const hSlider = document.getElementById("h-slider");
+    hSlider.min = r.hMin; hSlider.max = r.hMax; hSlider.value = r.H;
+    document.getElementById("lbl-h-min").textContent = fmtShort(r.hMin, 0);
+    document.getElementById("lbl-h-max").textContent = fmtShort(r.hMax, 0);
+    document.getElementById("lbl-h-val").textContent = `H = ${fmtShort(r.H, STATE.unit === "in" ? 2 : 0)} ${u}`;
+
+    // Повзунок зміщення осей e
+    const eccBlock = document.getElementById("ecc-block");
+    const eccSlider = document.getElementById("ecc-slider");
+    const eccDisabled = r.eMaxSlider <= 0;
+    eccBlock.classList.toggle("is-disabled", eccDisabled);
+    eccSlider.max = Math.max(1, r.eMaxSlider);
+    eccSlider.value = eccDisabled ? 0 : Math.round(r.e);
+    eccSlider.disabled = eccDisabled;
+    document.getElementById("btn-ecc-minus").disabled = eccDisabled;
+    document.getElementById("btn-ecc-plus").disabled = eccDisabled;
+    document.getElementById("lbl-ecc-max").textContent = fmtShort(r.eMaxSlider, 0);
+    document.getElementById("lbl-ecc-val").textContent = `Зміщення e = ${fmtShort(r.e, STATE.unit === "in" ? 2 : 0)} ${u}`;
+
+    // Повзунок поділок n
+    document.getElementById("n-slider").value = r.n;
+    document.getElementById("lbl-n-val").textContent = `n = ${r.n}`;
+    document.getElementById("lbl-l-sub").textContent = `(l = ${fmtLen(r.stepL, 2)} ${u})`;
+
+    // HUD
+    const dirHud = r.isStraight ? `${fmtDeg(r.alpha)}°` : (r.isRight ? `${fmtDeg(r.alpha)}° →` : `← ${fmtDeg(r.alpha)}°`);
+    const eccHud = eccActive ? ` · e ${fmtShort(r.e, 1)}` : "";
+    document.getElementById("hud-list").innerHTML = `
+      <div class="hud-item" style="color:#f2b705;font-size:10.8px"><span class="hud-dot" style="background:#f2b705"></span><span>L: ${fmtLen(r.Lmin, 2)} — ${fmtLen(r.Lmax, 2)} ${u}</span></div>
+      <div class="hud-item" style="color:#38bdf8"><span class="hud-dot" style="background:#38bdf8"></span><span>Отвір: ${fmtLen(r.holeLen, 2)} × ${fmtLen(r.holeWidth, 2)} ${u}</span></div>
+      <div class="hud-item" style="color:#cbd5e1"><span class="hud-dot" style="background:#cbd5e1"></span><span>D ${fmtShort(r.D, 1)} / d ${fmtShort(r.d, 1)} · α ${dirHud}${eccHud}</span></div>
+    `;
+
+    // 3D / 2D
+    const force2D = !VIEW3D.ok || STATE.viewMode === "2d";
+    const toggleBtn = document.getElementById("btn-toggle-view");
+    toggleBtn.classList.toggle("is-2d", force2D);
+    toggleBtn.textContent = force2D ? "2D ▸ 3D" : "3D ▸ 2D";
+    document.getElementById("vp-canvas").classList.toggle("hidden", force2D);
+    document.getElementById("vp-svg-3d").classList.toggle("hidden", force2D);
+    document.getElementById("vp-svg-2d").classList.toggle("hidden", !force2D);
+    document.getElementById("vp-hint").classList.toggle("hidden", force2D);
+
+    if (force2D) render2D(r);
+    else VIEW3D.build(r);
+
+    renderResults(r);
+  }
+
+  // База труб
+  document.getElementById("btn-open-main-db").onclick = () => openPipeDbModal("main");
+  document.getElementById("btn-open-branch-db").onclick = () => openPipeDbModal("branch");
+  document.getElementById("db-close").onclick = () => document.getElementById("pipe-db-modal").classList.remove("open");
+
+  document.querySelectorAll("[data-db-unit]").forEach(b => {
+    b.onclick = () => { STATE.unit = b.dataset.dbUnit; renderPipeDbModal(); updateUI(); };
+  });
+  document.querySelectorAll("#db-std-row [data-std]").forEach(b => {
+    b.onclick = () => { DB_UI.std = b.dataset.std; renderPipeDbModal(); };
+  });
+  document.querySelectorAll("#db-mat-row [data-mat]").forEach(b => {
+    b.onclick = () => { DB_UI.mat = b.dataset.mat; renderPipeDbModal(); };
+  });
+  document.querySelectorAll("#db-mode-row [data-mode]").forEach(b => {
+    b.onclick = () => { DB_UI.mode = b.dataset.mode; renderPipeDbModal(); };
+  });
+
+  const searchInp = document.getElementById("db-search-inp");
+  const searchClr = document.getElementById("db-search-clr");
+  searchInp.addEventListener("input", () => {
+    DB_UI.search = searchInp.value;
+    searchClr.classList.toggle("hidden", !DB_UI.search);
+    renderPipeDbModal();
+  });
+  searchClr.onclick = () => {
+    searchInp.value = ""; DB_UI.search = "";
+    searchClr.classList.add("hidden");
+    renderPipeDbModal();
+  };
+
+  // Повзунки
+  document.getElementById("alpha-slider").addEventListener("input", e => { STATE.tiltDeg = parseFloat(e.target.value); updateUI(); });
+  document.getElementById("btn-alpha-minus").onclick = () => { STATE.tiltDeg = clamp(STATE.tiltDeg - 0.5, 15, 165); updateUI(); };
+  document.getElementById("btn-alpha-plus").onclick = () => { STATE.tiltDeg = clamp(STATE.tiltDeg + 0.5, 15, 165); updateUI(); };
+
+  document.getElementById("h-slider").addEventListener("input", e => { STATE.H = parseFloat(e.target.value); updateUI(); });
+  document.getElementById("btn-h-minus").onclick = () => { STATE.H -= 5; updateUI(); };
+  document.getElementById("btn-h-plus").onclick = () => { STATE.H += 5; updateUI(); };
+
+  document.getElementById("ecc-slider").addEventListener("input", e => { STATE.e = parseFloat(e.target.value); updateUI(); });
+  document.getElementById("btn-ecc-minus").onclick = () => { STATE.e = Math.max(0, STATE.e - 1); updateUI(); };
+  document.getElementById("btn-ecc-plus").onclick = () => { STATE.e = STATE.e + 1; updateUI(); };
+
+  document.getElementById("n-slider").addEventListener("input", e => { STATE.n = parseInt(e.target.value, 10); updateUI(); });
+  document.getElementById("btn-n-minus").onclick = () => { STATE.n = clamp(STATE.n - 2, 8, 32); updateUI(); };
+  document.getElementById("btn-n-plus").onclick = () => { STATE.n = clamp(STATE.n + 2, 8, 32); updateUI(); };
+
+  // Точний ввід α, H або e
+  document.getElementById("btn-edit-alpha").onclick = () => {
+    const r = solve();
+    VAL_MODAL_TARGET = "alpha";
+    document.getElementById("val-modal-title").textContent = "Точний гострий кут α (15°–90°)";
+    document.getElementById("val-direct-inp").value = r.alpha.toFixed(1);
+    document.getElementById("val-modal").classList.add("open");
+  };
+  document.getElementById("btn-edit-h").onclick = () => {
+    VAL_MODAL_TARGET = "H";
+    document.getElementById("val-modal-title").textContent = `Точна висота H (${unitLbl()})`;
+    document.getElementById("val-direct-inp").value = toDisp(STATE.H).toFixed(STATE.unit === "in" ? 2 : 0);
+    document.getElementById("val-modal").classList.add("open");
+  };
+  document.getElementById("btn-edit-ecc").onclick = () => {
+    const r = solve();
+    if (r.eMaxSlider <= 0) return;
+    VAL_MODAL_TARGET = "ecc";
+    document.getElementById("val-modal-title").textContent = `Зміщення осей e (${unitLbl()})`;
+    document.getElementById("val-direct-inp").value = toDisp(STATE.e).toFixed(STATE.unit === "in" ? 2 : 1);
+    document.getElementById("val-modal").classList.add("open");
+  };
+  document.getElementById("val-cancel").onclick = () => document.getElementById("val-modal").classList.remove("open");
+  document.getElementById("val-apply").onclick = () => {
+    const v = parseNum(document.getElementById("val-direct-inp").value);
+    if (Number.isFinite(v)) {
+      const mm = STATE.unit === "in" ? v * 25.4 : v;
+      if (VAL_MODAL_TARGET === "alpha") {
+        const ac = clamp(v, 15, 90);
+        STATE.tiltDeg = STATE.tiltDeg > 90.001 ? (180 - ac) : ac;
+      } else if (VAL_MODAL_TARGET === "H") {
+        STATE.H = mm;
+      } else {
+        STATE.e = Math.max(0, mm);
+      }
+    }
+    document.getElementById("val-modal").classList.remove("open");
+    updateUI();
+  };
+
+  // Перемикач 3D / 2D
+  document.getElementById("btn-toggle-view").onclick = () => {
+    if (!VIEW3D.ok) { showToast("WebGL недоступний — активний 2D режим"); return; }
+    STATE.viewMode = STATE.viewMode === "3d" ? "2d" : "3d";
+    updateUI();
+  };
+
+  // Скидання
+  document.getElementById("btn-reset").onclick = () => {
+    STATE.unit = "mm";
+    STATE.main = { std: "EN", mat: "STEEL", dn: 150, custom: false, D: 168.3 };
+    STATE.branch = { std: "EN", mat: "STEEL", dn: 80, custom: false, d: 88.9 };
+    STATE.tiltDeg = 90.0; STATE.H = 300; STATE.e = 0; STATE.n = 16;
+    PREV_ECC_ACTIVE = false;
+    VIEW3D.resetOrbit(false);
+    updateUI();
+    showToast("Скинуто до DN150 / DN80 · 90° · H=300");
+  };
+
+  // Довідка та 4 тестові пресети
+  document.getElementById("btn-help").onclick = () => {
+    document.querySelectorAll("[data-help-unit]").forEach(b => b.classList.toggle("active", b.dataset.helpUnit === STATE.unit));
+    document.getElementById("help-modal").classList.add("open");
+  };
+  document.getElementById("help-close").onclick = () => document.getElementById("help-modal").classList.remove("open");
+  document.querySelectorAll("[data-help-unit]").forEach(b => {
+    b.onclick = () => {
+      STATE.unit = b.dataset.helpUnit;
+      document.querySelectorAll("[data-help-unit]").forEach(x => x.classList.toggle("active", x.dataset.helpUnit === STATE.unit));
+      updateUI();
+    };
+  });
+
+  document.getElementById("btn-test-168").onclick = () => {
+    STATE.unit = "mm";
+    STATE.main = { std: "EN", mat: "STEEL", dn: 150, custom: false, D: 168.3 };
+    STATE.branch = { std: "EN", mat: "STEEL", dn: 80, custom: false, d: 88.9 };
+    STATE.tiltDeg = 60.0; STATE.H = 300; STATE.e = 0; STATE.n = 16;
+    PREV_ECC_ACTIVE = false;
+    VIEW3D.resetOrbit(false);
+    document.getElementById("help-modal").classList.remove("open");
+    updateUI();
+    showToast("Еталон: L = 177,17..228,55 · отвір 102,65×93,66 mm");
+  };
+  document.getElementById("btn-test-159").onclick = () => {
+    STATE.unit = "mm";
+    STATE.main = { std: "GOST", mat: "STEEL", dn: 150, custom: false, D: 159.0 };
+    STATE.branch = { std: "GOST", mat: "STEEL", dn: 100, custom: false, d: 108.0 };
+    STATE.tiltDeg = 53.5; STATE.H = 300; STATE.e = 0; STATE.n = 16;
+    PREV_ECC_ACTIVE = false;
+    VIEW3D.resetOrbit(false);
+    document.getElementById("help-modal").classList.remove("open");
+    updateUI();
+    showToast("Тест ГОСТ 159 / 108 · ← 53,5°");
+  };
+  document.getElementById("btn-test-ecc-l").onclick = () => {
+    STATE.unit = "mm";
+    STATE.main = { std: "EN", mat: "STEEL", dn: 150, custom: false, D: 168.3 };
+    STATE.branch = { std: "EN", mat: "STEEL", dn: 80, custom: false, d: 88.9 };
+    STATE.tiltDeg = 60.0; STATE.H = 300; STATE.e = 20; STATE.n = 16;
+    PREV_ECC_ACTIVE = true;
+    VIEW3D.resetOrbit(true);
+    document.getElementById("help-modal").classList.remove("open");
+    updateUI();
+    showToast("Тест вліво ← 60° · e = 20 mm");
+  };
+  document.getElementById("btn-test-ecc-r").onclick = () => {
+    STATE.unit = "mm";
+    STATE.main = { std: "EN", mat: "STEEL", dn: 150, custom: false, D: 168.3 };
+    STATE.branch = { std: "EN", mat: "STEEL", dn: 80, custom: false, d: 88.9 };
+    STATE.tiltDeg = 120.0; STATE.H = 300; STATE.e = 20; STATE.n = 16;
+    PREV_ECC_ACTIVE = true;
+    VIEW3D.resetOrbit(true);
+    document.getElementById("help-modal").classList.remove("open");
+    updateUI();
+    showToast("Тест вправо 60° → · e = 20 mm (дзеркальне сідло)");
+  };
+
+  // Друк 1:1
+  document.getElementById("btn-print-fab").onclick = () => { updatePrintModal(); document.getElementById("print-modal").classList.add("open"); };
+  document.getElementById("print-close").onclick = () => document.getElementById("print-modal").classList.remove("open");
+  document.querySelectorAll("#print-target-row [data-ptarget]").forEach(b => {
+    b.onclick = () => { STATE.printTarget = b.dataset.ptarget; updatePrintModal(); };
+  });
+  document.querySelectorAll("#print-modal [data-paper]").forEach(b => {
+    b.onclick = () => { STATE.printPaper = b.dataset.paper; updatePrintModal(); };
+  });
+  document.getElementById("btn-do-print").onclick = () => {
+    const r = solve(), tiles = planTiles(r, STATE.printPaper, STATE.printTarget);
+    document.getElementById("print-root").innerHTML = tiles.map((t, i) => `<div class="print-page-sheet" style="width:${t.pageW}mm;height:${t.pageH}mm">${renderTileSVG(t, i, tiles.length)}</div>`).join("");
+    document.getElementById("print-modal").classList.remove("open");
+    setTimeout(() => window.print(), 80);
+  };
+  document.getElementById("btn-dl-svg").onclick = () => {
+    const r = solve(), g = buildTrueScaleGeom(r, STATE.printTarget), pad = 10, svgW = g.W + 2 * pad, svgH = g.H + 2 * pad;
+    let dStr = "";
+    if (g.target === "hole") {
+      dStr = g.curve.map((pt, i) => `${i === 0 ? "M" : "L"}${(pad + pt.x).toFixed(2)},${(pad + pt.y).toFixed(2)}`).join(" ") + " Z";
+    } else {
+      dStr = g.curve.map((pt, i) => `${i === 0 ? "M" : "L"}${(pad + pt.x).toFixed(2)},${(pad + g.H - pt.y).toFixed(2)}`).join(" ")
+        + ` L${(pad + g.W).toFixed(2)},${(pad + g.H).toFixed(2)} L${pad.toFixed(2)},${(pad + g.H).toFixed(2)} Z`;
+    }
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${svgW.toFixed(2)}mm" height="${svgH.toFixed(2)}mm" viewBox="0 0 ${svgW.toFixed(2)} ${svgH.toFixed(2)}"><path d="${dStr}" fill="none" stroke="#000" stroke-width="0.4"/></svg>`;
+    const blob = new Blob([svg], { type: "image/svg+xml" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${g.target}_d${r.d.toFixed(0)}_in_D${r.D.toFixed(0)}_a${r.alpha.toFixed(0)}_1to1.svg`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    showToast("SVG 1:1 збережено");
+  };
+
+  ["pipe-db-modal", "help-modal", "val-modal", "print-modal"].forEach(id => {
+    document.getElementById(id).addEventListener("click", e => {
+      if (e.target.id === id) e.target.classList.remove("open");
+    });
+  });
+
+  window.addEventListener("resize", () => {
+    if (!VIEW3D.ok || STATE.viewMode === "2d") render2D(solve());
+    else VIEW3D.render();
+  });
+
+  VIEW3D.init();
+  updateUI();
+});
+</script>
+</body>
+</html>

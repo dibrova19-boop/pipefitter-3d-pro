@@ -1,0 +1,404 @@
+/* =========================================================================
+   PipeFitter 3D Pro — 3 Теми, Glove Mode, Bottom Sheet, HUD Alerts, 3D Axis Sphere
+   ========================================================================= */
+
+:root {
+  --tap-min: 48px;
+  --sheet-bg: #111b2b;
+  --sheet-border: #2a3e5a;
+  --vp-bg: radial-gradient(circle at 50% 42%, #1d2a3d 0%, #131e2c 64%, #0d1522 100%);
+  --btn-surface: linear-gradient(180deg, #1d2b40 0%, #111a28 100%);
+  --btn-border: #354965;
+  --btn-text: #e2e8f0;
+  --tile-bg: linear-gradient(180deg, #162334 0%, #111b29 100%);
+  --tile-border: #25364d;
+}
+
+/* ── ТЕМА 2: Light UA-CAD (#eef5fc → #fdf9ea) ── */
+:root[data-theme="light"] {
+  --bg-main: linear-gradient(180deg, #eef5fc 0%, #fdf9ea 100%);
+  --bg-panel: #ffffff;
+  --bg-card: #f8fafc;
+  --border-panel: #cbd5e1;
+  --inp-bg: linear-gradient(180deg, #ffffff 0%, #eef2f6 100%);
+  --inp-border: #94a3b8;
+  --inp-text: #0f172a;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-sub: #475569;
+  --accent-blue: #0057b7;
+  --accent-sky: #0284c7;
+  --accent-red: #dc2626;
+  --accent-green: #15803d;
+  --accent-gold: #d97706;
+  --vp-halo: #131e2c;
+  --sheet-bg: #ffffff;
+  --sheet-border: #cbd5e1;
+  --btn-surface: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+  --btn-border: #94a3b8;
+  --btn-text: #0f172a;
+  --tile-bg: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  --tile-border: #cbd5e1;
+}
+
+/* ── ТЕМА 3: High-Contrast Sunlight Mode (WCAG 2.2) ── */
+:root[data-theme="sunlight"] {
+  --bg-main: #ffffff;
+  --bg-panel: #f8fafc;
+  --bg-card: #ffffff;
+  --border-panel: #0f172a;
+  --inp-bg: #ffffff;
+  --inp-border: #0f172a;
+  --inp-text: #000000;
+  --text-main: #000000;
+  --text-muted: #1e293b;
+  --text-sub: #1e293b;
+  --accent-blue: #003d99;
+  --accent-sky: #0369a1;
+  --accent-red: #b91c1c;
+  --accent-green: #166534;
+  --accent-gold: #b45309;
+  --vp-halo: #0f172a;
+  --sheet-bg: #ffffff;
+  --sheet-border: #0f172a;
+  --btn-surface: #ffffff;
+  --btn-border: #0f172a;
+  --btn-text: #000000;
+  --tile-bg: #ffffff;
+  --tile-border: #0f172a;
+}
+
+:root[data-theme="light"] .round-btn,
+:root[data-theme="sunlight"] .round-btn {
+  background: var(--btn-surface);
+  border-color: var(--btn-border);
+  color: var(--btn-text);
+}
+
+:root[data-theme="light"] .fld-lbl,
+:root[data-theme="sunlight"] .fld-lbl {
+  color: var(--text-muted);
+}
+
+:root[data-theme="light"] .home-tile,
+:root[data-theme="sunlight"] .home-tile {
+  background: var(--tile-bg);
+  border-color: var(--tile-border);
+  color: var(--text-main);
+}
+
+:root[data-theme="light"] .home-tile-title,
+:root[data-theme="sunlight"] .home-tile-title,
+:root[data-theme="light"] .home-brand-title,
+:root[data-theme="sunlight"] .home-brand-title {
+  color: var(--text-main);
+}
+
+:root[data-theme="sunlight"] .home-tile,
+:root[data-theme="sunlight"] .home-header,
+:root[data-theme="sunlight"] .ctrl-card,
+:root[data-theme="sunlight"] .preview-card,
+:root[data-theme="sunlight"] .round-btn {
+  border-width: 2px;
+}
+
+/* ── GLOVE MODE (56px зони натискання) ── */
+:root[data-glove="on"] {
+  --tap-min: 56px;
+}
+:root[data-glove="on"] .round-btn {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+:root[data-glove="on"] .inp-box,
+:root[data-glove="on"] .wstype-pipe-btn {
+  height: 44px;
+}
+:root[data-glove="on"] .inp-field {
+  font-size: 17px;
+}
+:root[data-glove="on"] .elbow-pipe-btn {
+  height: 54px;
+}
+:root[data-glove="on"] .btn-gloss {
+  height: 44px;
+  font-size: 13px;
+}
+:root[data-glove="on"] .btn-gloss.btn-clear-icon {
+  width: 44px;
+}
+:root[data-glove="on"] .home-tile {
+  min-height: 76px;
+  padding: 16px;
+}
+
+/* Числова типографіка всюди: tabular-nums slashed-zero */
+.inp-field,
+.preview-readout,
+.dim-lbl,
+.arc-val-lbl,
+.legend-list,
+.pipe-main-info,
+.angle-center-btn,
+.db-row,
+.calc-lcd-val,
+.m-inp {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* ── ЄДИНИЙ ВЕРТИКАЛЬНИЙ СТЕК СПОВІЩЕНЬ (#hud-alerts-stack) ── */
+.hud-alerts-stack {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.hud-alert-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(6px);
+}
+
+.hud-alert-item.is-error {
+  background: rgba(185, 28, 28, 0.94);
+  border: 1px solid #f87171;
+  color: #ffffff;
+}
+.hud-alert-item.is-warn {
+  background: rgba(180, 83, 9, 0.94);
+  border: 1px solid #fbbf24;
+  color: #ffffff;
+}
+.hud-alert-item.is-info {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
+}
+
+.hud-alert-action {
+  border: none;
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.hud-alert-action:active {
+  transform: scale(0.95);
+}
+
+/* ── BOTTOM SHEET ПОВЕРХ 3D З ANDROID-РИСОЧКОЮ ── */
+.bs-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: var(--sheet-bg);
+  border-top: 1.5px solid var(--sheet-border);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.48);
+  transform: translateY(0);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  max-height: 70%;
+}
+.bs-wrap.collapsed {
+  transform: translateY(calc(100% - 34px));
+}
+
+.bs-handle-bar {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.bs-pill {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.55);
+}
+
+.bs-body {
+  overflow-y: auto;
+  padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  overscroll-behavior-y: contain;
+}
+
+/* ── ПАТЕНТНО-ЧИСТА 3D-СФЕРА ОСЕЙ (БЕЗ VIEWCUBE) ── */
+.axis-sphere-host {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.axis-sphere-svg {
+  width: 68px;
+  height: 68px;
+  display: block;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+.axis-iso-btn {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(96, 165, 250, 0.5);
+  background: rgba(15, 23, 42, 0.82);
+  color: #93c5fd;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.axis-iso-btn:active {
+  background: #2589e8;
+  color: #ffffff;
+}
+
+/* ── СУДНОБУДІВНЕ ГОЛОВНЕ МЕНЮ (360–430px + >= 600dp) ── */
+.home-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 6px;
+  overscroll-behavior-y: contain;
+}
+
+.home-section-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--accent-gold);
+  padding: 0 4px;
+}
+
+.home-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 600px) {
+  #app {
+    max-width: 760px;
+  }
+  .home-grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.home-tile.is-soon {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.home-badge-soon {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ── МОДАЛКА НАЛАШТУВАНЬ ТА ПРОЄКТІВ ── */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.settings-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.proj-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.proj-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.proj-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.proj-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #94a3b8;
+}

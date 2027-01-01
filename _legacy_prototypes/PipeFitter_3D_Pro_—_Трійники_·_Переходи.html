@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>PipeFitter 3D Pro — Трійники · Переходи</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap');
+
+  :root {
+    --bg-main: #0a101d;
+    --bg-card: #111a2e;
+    --bg-card-2: #182338;
+    --border-card: #223250;
+    --inp-bg: linear-gradient(180deg, #e8eef5 0%, #cfd9e5 100%);
+    --inp-border: #9db0c7;
+    --inp-text: #0f172a;
+    --text-main: #f1f5f9;
+    --text-sub: #94a3b8;
+    --accent-blue: #1565c0;
+    --accent-sky: #38bdf8;
+    --accent-yellow: #f2b705;
+    --vp-halo: #0a101d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 440px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 28px);
+    gap: 9px;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .hidden { display: none !important; }
+
+  /* ── 1. ШАПКА (× | Трійники · Переходи | ?, БЕЗ mm/дюйм) ── */
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px;
+    background: rgba(10, 16, 29, 0.94);
+    backdrop-filter: blur(10px);
+  }
+  .top-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--text-main);
+    text-align: center;
+    letter-spacing: 0.15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .round-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid #2b4266;
+    background: linear-gradient(180deg, #182338 0%, #111a2e 100%);
+    color: #e2e8f0;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+  }
+  .round-btn:active { transform: scale(0.94); border-color: var(--accent-sky); }
+
+  /* ── 2. ОСНОВНІ ВКЛАДКИ (Трійники | Переходи) ── */
+  .cat-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-card);
+  }
+  .cat-tab-btn {
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #cbd5e1;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.8px;
+    font-weight: 800;
+    padding: 8px 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cat-tab-btn.active {
+    background: linear-gradient(180deg, #3294f2 0%, #1565c0 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(21, 101, 192, 0.42);
+  }
+
+  /* ── 3. КОМПАКТНА КАРТКА КЕРУВАННЯ (БЕЗ ЧІПІВ) ── */
+  .ctrl-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-card);
+    border-radius: 14px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-card);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .seg-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .seg-btn {
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #94a3b8;
+    font-family: 'Inter', sans-serif;
+    font-size: 11.8px;
+    font-weight: 800;
+    padding: 7px 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-btn.active {
+    background: linear-gradient(180deg, #3294f2 0%, #1565c0 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(21, 101, 192, 0.38);
+  }
+
+  .pipes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .pipes-grid.single { grid-template-columns: 1fr; }
+
+  .pipe-col { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+  .fld-lbl {
+    font-size: 10.2px;
+    font-weight: 700;
+    color: #cbd5e1;
+    padding-left: 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .fld-lbl .sub-std {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.6px;
+    font-weight: 800;
+    color: var(--accent-sky);
+  }
+
+  .pipe-trigger-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--inp-bg);
+    border: 1.5px solid var(--inp-border);
+    color: var(--inp-text);
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.78), 0 2px 5px rgba(0, 0, 0, 0.25);
+    text-align: left;
+  }
+  .pipe-trigger-btn:active { transform: scale(0.99); border-color: var(--accent-sky); }
+  .pipe-trigger-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pipe-trig-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .mat-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.28);
+  }
+  .pipe-trig-main {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.4px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .pipe-trig-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .std-pill {
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #38bdf8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.8px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .std-pill.gold { color: #f2b705; }
+  .trig-chev { font-size: 13px; font-weight: 900; color: #334155; line-height: 1; }
+
+  /* ── 4. СТАТИЧНИЙ 3D / 2D CAD-В'ЮПОРТ (320px, БЕЗ БЛОКУВАННЯ СКРОЛУ) ── */
+  .vp-panel {
+    position: relative;
+    height: 320px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 50% 54%, #152136 0%, #0e1728 65%, #0a101d 100%);
+    border: 1.5px solid var(--border-card);
+    overflow: hidden;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.38);
+    touch-action: pan-y;
+  }
+  .vp-hud {
+    position: absolute;
+    left: 10px;
+    top: 9px;
+    z-index: 14;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: calc(100% - 96px);
+  }
+  .hud-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.2px;
+    font-weight: 800;
+    color: #cbd5e1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-line.hi { color: #f8fafc; font-size: 10.7px; }
+
+  .toggle-mode-btn {
+    position: absolute;
+    right: 9px;
+    top: 9px;
+    z-index: 16;
+    height: 29px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1.5px solid #2e486f;
+    background: linear-gradient(180deg, #182338 0%, #111a2e 100%);
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+  }
+  .toggle-mode-btn:active { transform: scale(0.94); }
+  .toggle-mode-btn.is-2d { border-color: var(--accent-sky); color: var(--accent-sky); }
+
+  .vp-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+    transition: opacity 0.18s ease;
+  }
+  .vp-stage.ghosted { opacity: 0.15; filter: grayscale(0.5); }
+
+  #vp-canvas, #vp-svg-3d, #vp-svg-2d {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    touch-action: pan-y;
+  }
+  #vp-svg-3d { z-index: 6; }
+  #vp-svg-2d { z-index: 7; }
+
+  .dim-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums slashed-zero;
+    paint-order: stroke;
+    stroke: var(--vp-halo);
+    stroke-width: 3.6px;
+    stroke-linejoin: round;
+  }
+
+  /* ПРЯМЕ ПОПЕРЕДЖЕННЯ НА 3D-ЕКРАНІ */
+  .vp-notice-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px 14px;
+    pointer-events: none;
+  }
+  .vp-notice-card {
+    width: 100%;
+    max-width: 350px;
+    background: rgba(10, 16, 29, 0.92);
+    border: 2px solid #ef4444;
+    border-radius: 14px;
+    padding: 12px 14px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .vp-notice-card.is-amber { border-color: #f59e0b; }
+  .vp-notice-card.is-green { border-color: #10b981; }
+  .vp-notice-ico { font-size: 22px; line-height: 1; }
+  .vp-notice-title {
+    font-size: 12.2px;
+    font-weight: 900;
+    color: #fca5a5;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1.25;
+  }
+  .vp-notice-card.is-amber .vp-notice-title { color: #fde68a; }
+  .vp-notice-card.is-green .vp-notice-title { color: #6ee7b7; }
+  .vp-notice-desc {
+    font-size: 11.4px;
+    font-weight: 600;
+    color: #e2e8f0;
+    line-height: 1.4;
+  }
+
+  /* ── 5. КАРТКА РЕЗУЛЬТАТІВ ТА ОФЛАЙН-РАДНИК ── */
+  .data-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-card);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .data-hdr-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-card);
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .data-hdr-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.8px;
+  }
+  .data-hdr-k { color: #94a3b8; font-weight: 700; font-family: 'Inter', sans-serif; }
+  .data-hdr-v { color: #ffffff; font-weight: 800; text-align: right; }
+  .data-hdr-v .od-hi { color: var(--accent-yellow); }
+  .data-hdr-v .od-green { color: #10b981; }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .m-cell {
+    background: var(--bg-main);
+    border: 1px solid #1e2e4a;
+    border-radius: 10px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .m-cell.full { grid-column: 1 / -1; }
+  .m-k { font-size: 10.1px; font-weight: 700; color: #94a3b8; line-height: 1.2; }
+  .m-v {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.2px;
+    font-weight: 800;
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .m-v.sky { color: var(--accent-sky); }
+  .m-v.yellow { color: var(--accent-yellow); }
+  .m-v.green { color: #10b981; }
+  .m-v.sm { font-size: 11px; color: #cbd5e1; }
+
+  .advisor-box { display: flex; flex-direction: column; gap: 6px; }
+  .adv-item {
+    border-radius: 11px;
+    padding: 8px 10px;
+    font-size: 11.3px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .adv-item.warn { background: rgba(245, 158, 11, 0.14); border: 1px solid #f59e0b; color: #fde68a; }
+  .adv-item.crit { background: rgba(239, 68, 68, 0.16); border: 1px solid #ef4444; color: #fecaca; }
+  .adv-item.info { background: rgba(56, 189, 248, 0.12); border: 1px solid #38bdf8; color: #bae6fd; }
+
+  /* ── 6. МОДАЛКИ ТА BOTTOM-SHEET БАЗИ ── */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(4, 9, 18, 0.84);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-bg.sheet-mode { align-items: flex-end; padding: 0; }
+
+  .db-sheet {
+    width: 100%;
+    max-width: 440px;
+    height: 92dvh;
+    background: #0d1524;
+    border-top: 1.5px solid #2b456b;
+    border-left: 1px solid var(--border-card);
+    border-right: 1px solid var(--border-card);
+    border-radius: 20px 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.72);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .db-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 11px 14px 9px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-card);
+    flex-shrink: 0;
+  }
+  .db-title { font-size: 14.5px; font-weight: 900; color: #f8fafc; }
+
+  .db-controls {
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: #10192b;
+    border-bottom: 1px solid var(--border-card);
+    flex-shrink: 0;
+  }
+  .std-locked-note {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.6px;
+    font-weight: 700;
+    color: #94a3b8;
+    background: var(--bg-main);
+    border: 1px solid var(--border-card);
+    border-radius: 9px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .mat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .mat-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 31px;
+    border-radius: 9px;
+    border: 1.5px solid #243b5e;
+    background: var(--bg-main);
+    color: #cbd5e1;
+    font-size: 10.8px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .mat-pill.active {
+    color: #ffffff;
+    border-color: var(--pill-col, #38bdf8);
+    background: rgba(56, 189, 248, 0.14);
+  }
+
+  .db-search-wrap { position: relative; display: flex; align-items: center; }
+  .db-search-ico { position: absolute; left: 11px; font-size: 13px; opacity: 0.75; pointer-events: none; }
+  .db-search {
+    width: 100%;
+    height: 35px;
+    border-radius: 9px;
+    border: 1.5px solid #263e63;
+    background: var(--bg-main);
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.2px;
+    font-weight: 700;
+    padding: 0 32px;
+    outline: none;
+  }
+  .db-search:focus { border-color: var(--accent-sky); }
+  .db-search-clr {
+    position: absolute;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .db-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #0a101d;
+  }
+  .db-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .db-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg-card-2);
+    color: #93c5fd;
+    font-size: 10.6px;
+    font-weight: 900;
+    padding: 8px 6px;
+    text-align: left;
+    border-bottom: 1.5px solid #284269;
+  }
+  .db-table thead th.r, .db-table tbody td.r { text-align: right; }
+  .db-table tbody tr {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    cursor: pointer;
+    border-left: 3px solid var(--row-col, #f2b705);
+  }
+  .db-table tbody tr:active { background: rgba(56, 189, 248, 0.16); }
+  .db-table tbody tr.selected { background: rgba(21, 101, 192, 0.28); }
+  .db-table tbody td {
+    padding: 9px 6px;
+    color: #f1f5f9;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .db-table tbody td.dn-col { color: #ffffff; font-weight: 900; }
+  .db-table tbody td.nps-col { color: #94a3b8; font-size: 11px; }
+  .db-table tbody td.od-col { color: #38bdf8; font-weight: 800; }
+  .db-table tbody td.dim-col { color: #f2b705; font-size: 11.4px; }
+
+  .trap-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-family: 'Inter', sans-serif;
+    font-size: 8.6px;
+    font-weight: 800;
+    vertical-align: middle;
+  }
+  .trap-badge.crit { background: rgba(239, 68, 68, 0.25); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+  .trap-badge.warn { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .trap-badge.mainline { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.42); }
+
+  .dialog-box {
+    width: 100%;
+    max-width: 404px;
+    max-height: 88dvh;
+    background: var(--bg-card);
+    border: 1.5px solid #294166;
+    border-radius: 16px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68);
+  }
+  .dialog-title { font-size: 15.5px; font-weight: 800; color: #f8fafc; }
+  .btn-pri {
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #3898f5 0%, #1565c0 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0 18px;
+  }
+  .btn-preset {
+    width: 100%;
+    text-align: left;
+    border: 1px solid #2b4266;
+    border-radius: 9px;
+    background: var(--bg-main);
+    color: #fde68a;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .btn-preset:active { border-color: var(--accent-yellow); background: rgba(242, 183, 5, 0.12); }
+  .help-block {
+    font-size: 11.4px;
+    color: #cbd5e1;
+    line-height: 1.5;
+    background: var(--bg-main);
+    border: 1px solid var(--border-card);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .help-block b { color: #f8fafc; }
+  .help-mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #93c5fd;
+    line-height: 1.58;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 1. ШАПКА -->
+  <div class="top-bar">
+    <button class="round-btn" id="btn-reset" type="button" title="Скинути до EN · Сталь · Трійник DN125×DN100">×</button>
+    <div class="top-title">Трійники · Переходи</div>
+    <button class="round-btn" id="btn-help" type="button" title="Довідка та тести">?</button>
+  </div>
+
+  <!-- 2. ОСНОВНІ ВКЛАДКИ -->
+  <div class="cat-tabs" id="cat-tabs">
+    <button class="cat-tab-btn active" type="button" data-cat="tees">Трійники</button>
+    <button class="cat-tab-btn" type="button" data-cat="reducers">Переходи</button>
+  </div>
+
+  <!-- 3. КОМПАКТНА КАРТКА КЕРУВАННЯ (ТІЛЬКИ ПЕРЕМИКАЧ + ТРИГЕРИ, БЕЗ ЧІПІВ) -->
+  <div class="ctrl-card">
+    <div class="seg-row" id="sub-row"></div>
+
+    <div class="pipes-grid" id="pipes-grid">
+      <div class="pipe-col">
+        <div class="fld-lbl">
+          <span id="lbl-main-title">Магістраль D₁</span>
+          <span class="sub-std" id="lbl-main-mat">Сталь</span>
+        </div>
+        <button class="pipe-trigger-btn" id="btn-open-main" type="button" aria-label="Обрати D1">
+          <span class="pipe-trig-left">
+            <span class="mat-dot" id="dot-main" style="background:#F2B705"></span>
+            <span class="pipe-trig-main" id="txt-main">DN125 Ø139,7</span>
+          </span>
+          <span class="pipe-trig-right">
+            <span class="std-pill" id="pill-main">EN</span>
+            <span class="trig-chev">⌄</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="pipe-col" id="col-branch">
+        <div class="fld-lbl">
+          <span id="lbl-branch-title">Відгалуження D₂</span>
+          <span class="sub-std" id="lbl-branch-nps">NPS 4"</span>
+        </div>
+        <button class="pipe-trigger-btn" id="btn-open-branch" type="button" aria-label="Обрати D2">
+          <span class="pipe-trig-left">
+            <span class="mat-dot" id="dot-branch" style="background:#F2B705"></span>
+            <span class="pipe-trig-main" id="txt-branch">DN100 Ø114,3</span>
+          </span>
+          <span class="pipe-trig-right">
+            <span class="std-pill gold" id="pill-branch">C=117</span>
+            <span class="trig-chev">⌄</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. СТАТИЧНИЙ 3D / 2D CAD-В'ЮПОРТ -->
+  <div class="vp-panel">
+    <div class="vp-hud" id="vp-hud"></div>
+    <button class="toggle-mode-btn" id="btn-toggle-view" type="button">3D ▸ 2D</button>
+    <div class="vp-stage" id="vp-stage">
+      <canvas id="vp-canvas"></canvas>
+      <svg id="vp-svg-3d"></svg>
+      <svg id="vp-svg-2d" class="hidden"></svg>
+    </div>
+    <div class="vp-notice-overlay hidden" id="vp-notice-overlay"></div>
+  </div>
+
+  <!-- 5. КАРТКА РЕЗУЛЬТАТІВ -->
+  <div class="data-card" id="data-card"></div>
+
+  <!-- 6. ОФЛАЙН-РАДНИК ЦЕХОВИХ ПАСТОК -->
+  <div class="advisor-box" id="advisor-box"></div>
+</div>
+
+<!-- ═══ BOTTOM-SHEET БАЗИ ТРІЙНИКІВ І ПЕРЕХОДІВ ═══ -->
+<div class="modal-bg sheet-mode" id="db-modal">
+  <div class="db-sheet">
+    <div class="db-hdr">
+      <div class="db-title" id="db-title">База — Магістраль D₁</div>
+      <button class="round-btn" id="db-close" type="button">×</button>
+    </div>
+
+    <div class="db-controls">
+      <div class="seg-row cols-3" id="bs-std-row">
+        <button class="seg-btn active" type="button" data-bs-std="EN">EN</button>
+        <button class="seg-btn" type="button" data-bs-std="ASME">ASME</button>
+        <button class="seg-btn" type="button" data-bs-std="GOST">ГОСТ</button>
+      </div>
+      <div class="std-locked-note hidden" id="bs-std-locked-note"></div>
+
+      <div class="mat-grid" id="bs-mat-row"></div>
+
+      <div class="db-search-wrap">
+        <span class="db-search-ico">🔍</span>
+        <input class="db-search" id="db-search" type="text" placeholder="Пошук DN125, 139,7, 5&quot;..." autocomplete="off" />
+        <button class="db-search-clr hidden" id="db-search-clr" type="button">×</button>
+      </div>
+    </div>
+
+    <div class="db-table-wrap">
+      <table class="db-table">
+        <thead id="db-thead"></thead>
+        <tbody id="db-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ МОДАЛКА ДОВІДКИ (?) ТА ШВИДКИХ ТЕСТІВ ═══ -->
+<div class="modal-bg" id="help-modal">
+  <div class="dialog-box">
+    <div class="dialog-title">Довідка, формули та тести</div>
+
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button class="btn-preset" type="button" data-preset="tee_red">1. Трійник EN DN125×100 (A=124, C=117, H=186,85)</button>
+      <button class="btn-preset" type="button" data-preset="tee_eq">2. Трійник рівнопрохідний EN DN125 (H=193,85)</button>
+      <button class="btn-preset" type="button" data-preset="red_con">3. Перехід конц. EN DN20×15 (H=38,00)</button>
+      <button class="btn-preset" type="button" data-preset="red_ecc">4. Перехід ексц. EN DN150×100 (H=140, e=27,00)</button>
+      <button class="btn-preset" type="button" data-preset="hyd_16">5. Гідравліка Ø16S / DIN 2353 (M24×1,5 · S2=30)</button>
+    </div>
+
+    <div class="help-block help-mono">
+      Трійник: L = 2·A · H = C + D₁/2 · h_out = C − D₁/2<br>
+      Перехід: ΔD = D₁ − D₂ · e = (D₁ − D₂)/2 (ексц.)<br>
+      Одиниці: mm (глобальний вибір у Налаштуваннях)
+    </div>
+
+    <div class="help-block">
+      <b>Стандарти в базі:</b> EN 10253-2 (DN15–DN1200), ASME B16.9 (1/2"–48" із точними OD), ГОСТ 17376 (трійники до DN400) / ГОСТ 17378 (переходи до DN500), CuNi DIN 86088 / EEMUA 234 (до DN600), Алюміній ASTM B361 (до DN300), Гідравліка EN 10305-4 / DIN 2353 (Ø6–Ø42 мм, серії L/S).
+    </div>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn-pri" id="help-close" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+  "use strict";
+
+  function initApp() {
+    // =========================================================================
+    // 1. МЕТАДАНІ 6 КОЛЬОРОВИХ МАТЕРІАЛІВ
+    // =========================================================================
+    const MATERIALS = [
+      { id: "STEEL",  name: "Сталь",      color: "#F2B705", stdLocked: null },
+      { id: "INOX",   name: "INOX",       color: "#38BDF8", stdLocked: null },
+      { id: "CUNI",   name: "CuNi",       color: "#F97316", stdLocked: "DIN 86088 / EEMUA 234" },
+      { id: "COPPER", name: "Мідь",       color: "#E05263", stdLocked: "EN 1057 (пайка/прес)" },
+      { id: "ALU",    name: "Алюміній",   color: "#A78BFA", stdLocked: "ASTM B361 / EN 755" },
+      { id: "HYD",    name: "Гідравліка", color: "#10B981", stdLocked: "EN 10305-4 / DIN 2353" }
+    ];
+    const MAT_MAP = Object.fromEntries(MATERIALS.map(m => [m.id, m]));
+
+    // =========================================================================
+    // 2. ВЕРИФІКОВАНІ ІНЖЕНЕРНІ БАЗИ (EN 10253-2, ASME B16.9, ГОСТ 17376/17378, DIN 2353)
+    // =========================================================================
+    const EN_ASME_DB = [
+      { dn: 15,   nps: '1/2"',   odEN: 21.3,   odASME: 21.34,   odCUNI: 20.0,  teeA: 25,  teeB: {}, redH: null, redB: [] },
+      { dn: 20,   nps: '3/4"',   odEN: 26.9,   odASME: 26.67,   odCUNI: 25.0,  teeA: 29,  teeB: { 15: 29 }, redH: 38, redB: [15] },
+      { dn: 25,   nps: '1"',     odEN: 33.7,   odASME: 33.40,   odCUNI: 30.0,  teeA: 38,  teeB: { 20: 38, 15: 38 }, redH: 51, redB: [20, 15] },
+      { dn: 32,   nps: '1-1/4"', odEN: 42.4,   odASME: 42.16,   odCUNI: 38.0,  teeA: 48,  teeB: { 25: 48, 20: 48, 15: 48 }, redH: 51, redB: [25, 20, 15] },
+      { dn: 40,   nps: '1-1/2"', odEN: 48.3,   odASME: 48.26,   odCUNI: 44.5,  teeA: 57,  teeB: { 32: 57, 25: 57, 20: 57, 15: 57 }, redH: 64, redB: [32, 25, 20, 15] },
+      { dn: 50,   nps: '2"',     odEN: 60.3,   odASME: 60.33,   odCUNI: 57.0,  teeA: 64,  teeB: { 40: 60, 32: 57, 25: 51, 20: 44 }, redH: 76, redB: [40, 32, 25, 20] },
+      { dn: 65,   nps: '2-1/2"', odEN: 76.1,   odASME: 73.03,   odCUNI: 76.1,  teeA: 76,  teeB: { 50: 70, 40: 67, 32: 64, 25: 57 }, redH: 89, redB: [50, 40, 32, 25] },
+      { dn: 80,   nps: '3"',     odEN: 88.9,   odASME: 88.90,   odCUNI: 88.9,  teeA: 86,  teeB: { 65: 83, 50: 76, 40: 73, 32: 70, 25: 67 }, redH: 89, redB: [65, 50, 40, 32] },
+      { dn: 100,  nps: '4"',     odEN: 114.3,  odASME: 114.30,  odCUNI: 108.0, teeA: 105, teeB: { 80: 98, 65: 95, 50: 89, 40: 86 }, redH: 102, redB: [80, 65, 50, 40] },
+      { dn: 125,  nps: '5"',     odEN: 139.7,  odASME: 141.30,  odCUNI: 133.0, teeA: 124, teeB: { 100: 117, 80: 111, 65: 108, 50: 105 }, redH: 127, redB: [100, 80, 65, 50] },
+      { dn: 150,  nps: '6"',     odEN: 168.3,  odASME: 168.28,  odCUNI: 159.0, teeA: 143, teeB: { 125: 137, 100: 130, 80: 124, 65: 121 }, redH: 140, redB: [125, 100, 80, 65] },
+      { dn: 200,  nps: '8"',     odEN: 219.1,  odASME: 219.08,  odCUNI: 219.1, teeA: 178, teeB: { 150: 168, 125: 162, 100: 156, 80: 152 }, redH: 152, redB: [150, 125, 100, 80] },
+      { dn: 250,  nps: '10"',    odEN: 273.0,  odASME: 273.05,  odCUNI: 267.0, teeA: 216, teeB: { 200: 203, 150: 194, 125: 191, 100: 184 }, redH: 178, redB: [200, 150, 125, 100] },
+      { dn: 300,  nps: '12"',    odEN: 323.9,  odASME: 323.85,  odCUNI: 323.9, teeA: 254, teeB: { 250: 241, 200: 229, 150: 219, 125: 216 }, redH: 203, redB: [250, 200, 150, 125] },
+      { dn: 350,  nps: '14"',    odEN: 355.6,  odASME: 355.60,  odCUNI: 368.0, teeA: 279, teeB: { 300: 270, 250: 257, 200: 248, 150: 238 }, redH: 330, redB: [300, 250, 200, 150] },
+      { dn: 400,  nps: '16"',    odEN: 406.4,  odASME: 406.40,  odCUNI: 419.1, teeA: 305, teeB: { 350: 305, 300: 295, 250: 283, 200: 273, 150: 264 }, redH: 356, redB: [350, 300, 250, 200] },
+      { dn: 450,  nps: '18"',    odEN: 457.0,  odASME: 457.20,  odCUNI: 457.2, teeA: 343, teeB: { 400: 330, 350: 330, 300: 321, 250: 308, 200: 298 }, redH: 381, redB: [400, 350, 300, 250] },
+      { dn: 500,  nps: '20"',    odEN: 508.0,  odASME: 508.00,  odCUNI: 508.0, teeA: 381, teeB: { 450: 368, 400: 356, 350: 356, 300: 346, 250: 333, 200: 324 }, redH: 508, redB: [450, 400, 350, 300] },
+      { dn: 600,  nps: '24"',    odEN: 610.0,  odASME: 609.60,  odCUNI: 610.0, teeA: 432, teeB: { 500: 432, 450: 419, 400: 406, 350: 406, 300: 397, 250: 384 }, redH: 508, redB: [500, 450, 400, 350] },
+      { dn: 700,  nps: '28"',    odEN: 711.0,  odASME: 711.20,  odCUNI: 711.0, teeA: 521, teeB: { 600: 508, 500: 483, 450: 470, 400: 457, 350: 457, 300: 448 }, redH: 610, redB: [600, 500, 450, 400] },
+      { dn: 800,  nps: '32"',    odEN: 813.0,  odASME: 812.80,  odCUNI: 813.0, teeA: 597, teeB: { 700: 572, 600: 559, 500: 533, 450: 521, 400: 508, 350: 508 }, redH: 610, redB: [700, 600, 500, 450] },
+      { dn: 900,  nps: '36"',    odEN: 914.0,  odASME: 914.40,  odCUNI: 914.0, teeA: 673, teeB: { 800: 635, 700: 622, 600: 610, 500: 584, 450: 572, 400: 559 }, redH: 610, redB: [800, 700, 600, 500] },
+      { dn: 1000, nps: '40"',    odEN: 1016.0, odASME: 1016.00, odCUNI: null,  teeA: 749, teeB: { 900: 711, 800: 699, 700: 673, 600: 660, 500: 635, 450: 622 }, redH: 610, redB: [900, 800, 700, 600] },
+      { dn: 1200, nps: '48"',    odEN: 1219.0, odASME: 1219.20, odCUNI: null,  teeA: 889, teeB: { 1000: 838, 900: 838, 800: 838, 700: 813, 600: 787, 500: 762 }, redH: 711, redB: [1000, 900, 800, 700] }
+    ];
+
+    const GOST_DB = [
+      { dn: 15,   nps: '1/2"',   od: 21.3,   teeA: 25,  teeB: {}, redH: null, redB: [] },
+      { dn: 20,   nps: '3/4"',   od: 26.8,   teeA: 29,  teeB: { 15: 29 }, redH: 38, redB: [15] },
+      { dn: 25,   nps: '1"',     od: 32.0,   teeA: 38,  teeB: { 20: 36, 15: 35 }, redH: 40, redB: [20, 15] },
+      { dn: 32,   nps: '1-1/4"', od: 38.0,   teeA: 48,  teeB: { 25: 45, 20: 42 }, redH: 45, redB: [25, 20] },
+      { dn: 40,   nps: '1-1/2"', od: 45.0,   teeA: 55,  teeB: { 32: 52, 25: 50 }, redH: 50, redB: [32, 25] },
+      { dn: 50,   nps: '2"',     od: 57.0,   teeA: 64,  teeB: { 40: 58, 32: 55, 25: 50 }, redH: 50, redB: [40, 32, 25] },
+      { dn: 65,   nps: '2-1/2"', od: 76.0,   teeA: 76,  teeB: { 50: 70, 40: 65, 32: 62 }, redH: 60, redB: [50, 40, 32] },
+      { dn: 80,   nps: '3"',     od: 89.0,   teeA: 86,  teeB: { 65: 80, 50: 76, 40: 70 }, redH: 60, redB: [65, 50, 40] },
+      { dn: 100,  nps: '4"',     od: 108.0,  teeA: 105, teeB: { 80: 98, 65: 95, 50: 89 }, redH: 70, redB: [80, 65, 50] },
+      { dn: 125,  nps: '5"',     od: 133.0,  teeA: 124, teeB: { 100: 115, 80: 110, 65: 105, 50: 100 }, redH: 90, redB: [100, 80, 65, 50] },
+      { dn: 150,  nps: '6"',     od: 159.0,  teeA: 143, teeB: { 125: 135, 100: 125, 80: 120, 65: 115 }, redH: 110, redB: [125, 100, 80, 65] },
+      { dn: 200,  nps: '8"',     od: 219.0,  teeA: 178, teeB: { 150: 165, 125: 160, 100: 155, 80: 150 }, redH: 120, redB: [150, 125, 100, 80] },
+      { dn: 250,  nps: '10"',    od: 273.0,  teeA: 216, teeB: { 200: 200, 150: 190, 125: 185, 100: 180 }, redH: 130, redB: [200, 150, 125, 100] },
+      { dn: 300,  nps: '12"',    od: 325.0,  teeA: 254, teeB: { 250: 240, 200: 225, 150: 215 }, redH: 140, redB: [250, 200, 150] },
+      { dn: 350,  nps: '14"',    od: 377.0,  teeA: 279, teeB: { 300: 265, 250: 255, 200: 245 }, redH: 160, redB: [300, 250, 200] },
+      { dn: 400,  nps: '16"',    od: 426.0,  teeA: 305, teeB: { 350: 300, 300: 290, 250: 280, 200: 270 }, redH: 180, redB: [350, 300, 250, 200] },
+      { dn: 450,  nps: '18"',    od: 478.0,  teeA: null, teeB: {}, redH: 200, redB: [400, 350, 300] },
+      { dn: 500,  nps: '20"',    od: 530.0,  teeA: null, teeB: {}, redH: 220, redB: [450, 400, 350, 300] },
+      { dn: 600,  nps: '24"',    od: 630.0,  teeA: null, teeB: {}, redH: null, redB: [] },
+      { dn: 700,  nps: '28"',    od: 720.0,  teeA: null, teeB: {}, redH: null, redB: [] },
+      { dn: 800,  nps: '32"',    od: 820.0,  teeA: null, teeB: {}, redH: null, redB: [] },
+      { dn: 1000, nps: '40"',    od: 1020.0, teeA: null, teeB: {}, redH: null, redB: [] },
+      { dn: 1200, nps: '48"',    od: 1220.0, teeA: null, teeB: {}, redH: null, redB: [] },
+      { dn: 1400, nps: '56"',    od: 1420.0, teeA: null, teeB: {}, redH: null, redB: [] }
+    ];
+
+    const COPPER_ODS = [15, 18, 22, 28, 35, 42, 54, 64, 76.1, 88.9, 108, 133, 159, 219.1, 267];
+
+    // Верифікована таблиця гідравліки EN 10305-4 / DIN 2353 / ISO 8434-1
+    const HYD_DB = [
+      { id: "HY6L",  label: "Ø6L",  series: "L (≤315 bar)", od: 6,  thread: "M12×1,5", s2: 14 },
+      { id: "HY6S",  label: "Ø6S",  series: "S (≤630 bar)", od: 6,  thread: "M14×1,5", s2: 17 },
+      { id: "HY8L",  label: "Ø8L",  series: "L (≤315 bar)", od: 8,  thread: "M14×1,5", s2: 17 },
+      { id: "HY8S",  label: "Ø8S",  series: "S (≤630 bar)", od: 8,  thread: "M16×1,5", s2: 19 },
+      { id: "HY10L", label: "Ø10L", series: "L (≤315 bar)", od: 10, thread: "M16×1,5", s2: 19 },
+      { id: "HY10S", label: "Ø10S", series: "S (≤630 bar)", od: 10, thread: "M18×1,5", s2: 22 },
+      { id: "HY12L", label: "Ø12L", series: "L (≤315 bar)", od: 12, thread: "M18×1,5", s2: 22 },
+      { id: "HY12S", label: "Ø12S", series: "S (≤630 bar)", od: 12, thread: "M20×1,5", s2: 24 },
+      { id: "HY15L", label: "Ø15L", series: "L (≤315 bar)", od: 15, thread: "M22×1,5", s2: 27 },
+      { id: "HY16S", label: "Ø16S", series: "S (≤400 bar)", od: 16, thread: "M24×1,5", s2: 30 },
+      { id: "HY18L", label: "Ø18L", series: "L (≤315 bar)", od: 18, thread: "M26×1,5", s2: 32 },
+      { id: "HY20S", label: "Ø20S", series: "S (≤400 bar)", od: 20, thread: "M30×2",   s2: 36 },
+      { id: "HY22L", label: "Ø22L", series: "L (≤160 bar)", od: 22, thread: "M30×2",   s2: 36 },
+      { id: "HY25S", label: "Ø25S", series: "S (≤400 bar)", od: 25, thread: "M36×2",   s2: 46 },
+      { id: "HY28L", label: "Ø28L", series: "L (≤160 bar)", od: 28, thread: "M36×2",   s2: 41 },
+      { id: "HY30S", label: "Ø30S", series: "S (≤400 bar)", od: 30, thread: "M42×2",   s2: 50 },
+      { id: "HY35L", label: "Ø35L", series: "L (≤160 bar)", od: 35, thread: "M45×2",   s2: 50 },
+      { id: "HY38S", label: "Ø38S", series: "S (≤315 bar)", od: 38, thread: "M52×2",   s2: 60 },
+      { id: "HY42L", label: "Ø42L", series: "L (≤160 bar)", od: 42, thread: "M52×2",   s2: 60 }
+    ];
+
+    const UNSUPPORTED_META = {
+      hydraulic: {
+        cls: "is-green", ico: "🔧",
+        title: "НЕМАЄ ПРИВАРНИХ ФІТИНГІВ (DIN 2353)",
+        desc: "Метрична гідравліка EN 10305-4 збирається на 24° обтискних фітингах DIN 2353 / ISO 8434-1 (серії L/S), а не на стикових приварних трійниках чи переходах."
+      },
+      copper: {
+        cls: "", ico: "⛔",
+        title: "ПРИВАРНИХ СТИКОВИХ ФІТИНГІВ НЕ ІСНУЄ",
+        desc: "Для мідних труб EN 1057 не випускаються стикові приварні трійники й переходи. Застосовуйте капілярну пайку (EN 1254-1) або прес-фітинги (EN 1254-7)."
+      },
+      gost_tee_large: {
+        cls: "is-amber", ico: "⚠️",
+        title: "ПОЗА ГОСТ 17376-2001 (Б/Ш)",
+        desc: "Безшовні штамповані трійники ГОСТ 17376 закінчуються на DN400 (Ø426 мм). Понад DN400 застосовуються штампозварні ОСТ 36-24 або ТУ 1469."
+      },
+      gost_red_large: {
+        cls: "is-amber", ico: "⚠️",
+        title: "ПОЗА ГОСТ 17378-2001 (Б/Ш)",
+        desc: "Безшовні переходи ГОСТ 17378 закінчуються на DN500 (Ø530 мм). Для DN600–DN1400 застосовуються зварні листові переходи ОСТ 36-22."
+      },
+      cuni_large: {
+        cls: "is-amber", ico: "⚠️",
+        title: "ПОЗА DIN 86088 / EEMUA 234",
+        desc: "Серійні суднобудівні фітинги CuNi 90/10 стандартизовані до DN600 (Ø610 мм). Понад DN600 — спецвиготовлення або сідлова врізка."
+      },
+      alu_large: {
+        cls: "is-amber", ico: "⚠️",
+        title: "ПОЗА ASTM B361 / EN 755",
+        desc: "Стандартні приварні алюмінієві фітинги серійно випускаються до DN300. Для більших діаметрів використовуйте секторну врізку або спецзамовлення."
+      },
+      min_size: {
+        cls: "is-amber", ico: "⚠️",
+        title: "НЕМАЄ МЕНШОГО ДІАМЕТРА D₂",
+        desc: "Обраний діаметр є мінімальним у цьому стандарті. Оберіть більший діаметр D₁ або рівнопрохідний режим."
+      }
+    };
+
+    const STATE = {
+      cat: "tees",       // "tees" | "reducers"
+      teeType: "reducing",   // "equal" | "reducing"
+      redType: "concentric", // "concentric" | "eccentric"
+      std: "EN",         // "EN" | "ASME" | "GOST"
+      mat: "STEEL",      // "STEEL" | "INOX" | "CUNI" | "COPPER" | "ALU" | "HYD"
+      mainId: "125",
+      branchId: "100",
+      viewMode: "3d"     // "3d" | "2d"
+    };
+
+    const DB_UI = { target: "main", search: "" };
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const fmt = (v, dec = 2) => Number(v).toFixed(dec).replace(".", ",");
+
+    function getMainList() {
+      if (STATE.mat === "COPPER") {
+        return COPPER_ODS.map(od => ({
+          id: `CU${od}`, label: `Ø${fmt(od, od % 1 ? 1 : 0)}`, nps: "EN 1057", od, dn: null,
+          teeA: null, teeB: {}, redH: null, redB: [], unsupported: "copper"
+        }));
+      }
+      if (STATE.mat === "HYD") {
+        return HYD_DB.map(h => ({
+          id: h.id, label: h.label, nps: h.series, od: h.od, dn: null,
+          hyd: h, teeA: null, teeB: {}, redH: null, redB: [], unsupported: "hydraulic"
+        }));
+      }
+      if (STATE.mat === "CUNI") {
+        return EN_ASME_DB.filter(r => r.odCUNI !== null).map(r => ({
+          id: String(r.dn), label: `DN${r.dn}`, nps: r.nps, od: r.odCUNI, dn: r.dn,
+          teeA: r.dn <= 600 ? r.teeA : null, teeB: r.dn <= 600 ? r.teeB : {},
+          redH: r.dn <= 600 ? r.redH : null, redB: r.dn <= 600 ? r.redB : [],
+          unsupported: r.dn > 600 ? "cuni_large" : null
+        }));
+      }
+      if (STATE.mat === "ALU") {
+        return EN_ASME_DB.filter(r => r.dn <= 600).map(r => ({
+          id: String(r.dn), label: `DN${r.dn}`, nps: r.nps, od: r.odEN, dn: r.dn,
+          teeA: r.dn <= 300 ? r.teeA : null, teeB: r.dn <= 300 ? r.teeB : {},
+          redH: r.dn <= 300 ? r.redH : null, redB: r.dn <= 300 ? r.redB : [],
+          unsupported: r.dn > 300 ? "alu_large" : null
+        }));
+      }
+      if (STATE.std === "GOST") {
+        return GOST_DB.map(r => {
+          let unsup = null;
+          if (STATE.cat === "tees" && r.teeA === null) unsup = "gost_tee_large";
+          if (STATE.cat === "reducers" && r.redH === null && r.dn > 15) unsup = "gost_red_large";
+          return {
+            id: String(r.dn), label: `DN${r.dn}`, nps: r.nps, od: r.od, dn: r.dn,
+            teeA: r.teeA, teeB: r.teeB, redH: r.redH, redB: r.redB, unsupported: unsup
+          };
+        });
+      }
+      return EN_ASME_DB.map(r => ({
+        id: String(r.dn), label: `DN${r.dn}`, nps: r.nps,
+        od: STATE.std === "ASME" ? r.odASME : r.odEN,
+        dn: r.dn, teeA: r.teeA, teeB: r.teeB, redH: r.redH, redB: r.redB, unsupported: null
+      }));
+    }
+
+    function getActiveData() {
+      const list = getMainList();
+      let main = list.find(x => x.id === STATE.mainId);
+      if (!main) {
+        main = list.find(x => x.id === "125") || list.find(x => x.id === "HY16S") || list[Math.min(4, list.length - 1)] || list[0];
+        STATE.mainId = main.id;
+      }
+
+      const isTee = STATE.cat === "tees";
+      let unsupported = main.unsupported;
+      let secondList = [];
+      let second = null;
+
+      if (!unsupported) {
+        if (isTee) {
+          const keys = Object.keys(main.teeB || {}).map(Number).sort((a, b) => b - a);
+          secondList = keys.map(dn2 => {
+            const r2 = list.find(x => x.dn === dn2);
+            return { id: String(dn2), dn: dn2, label: `DN${dn2}`, nps: r2 ? r2.nps : "", od: r2 ? r2.od : dn2, C: main.teeB[dn2] };
+          });
+          if (STATE.teeType === "reducing") {
+            if (secondList.length === 0) unsupported = "min_size";
+            else {
+              second = secondList.find(b => b.id === STATE.branchId) || secondList[0];
+              STATE.branchId = second.id;
+            }
+          }
+        } else {
+          const keys = (main.redB || []).slice().sort((a, b) => b - a);
+          secondList = keys.map(dn2 => {
+            const r2 = list.find(x => x.dn === dn2);
+            return { id: String(dn2), dn: dn2, label: `DN${dn2}`, nps: r2 ? r2.nps : "", od: r2 ? r2.od : dn2, H: main.redH };
+          });
+          if (secondList.length === 0) unsupported = "min_size";
+          else {
+            second = secondList.find(b => b.id === STATE.branchId) || secondList[0];
+            STATE.branchId = second.id;
+          }
+        }
+      }
+
+      const D1 = main.od;
+      const D2 = (isTee && STATE.teeType === "equal") ? D1 : (second ? second.od : D1 * 0.72);
+      const A = main.teeA || Math.round(D1 * 0.9);
+      const L = 2 * A;
+      const C = (isTee && STATE.teeType === "equal") ? A : (second && second.C ? second.C : A);
+      const teeH = C + D1 * 0.5;
+      const hOut = Math.max(0, C - D1 * 0.5);
+
+      const redH = main.redH || Math.round(D1 * 0.85);
+      const deltaD = Math.max(0, D1 - D2);
+      const ecc = STATE.redType === "eccentric" ? deltaD * 0.5 : 0;
+      const coneLen = Math.max(1, redH * 0.68);
+      const coneDeg = Math.atan((STATE.redType === "eccentric" ? deltaD : deltaD * 0.5) / coneLen) * (180 / Math.PI);
+
+      return {
+        mat: MAT_MAP[STATE.mat],
+        main,
+        second: (isTee && STATE.teeType === "equal") ? { id: main.id, dn: main.dn, label: main.label, nps: main.nps, od: D1, C: A } : second,
+        secondList,
+        unsupported,
+        D1, D2, A, L, C, teeH, hOut,
+        redH, deltaD, ecc, coneDeg
+      };
+    }
+
+    function getStdLabel() {
+      if (STATE.mat === "CUNI") return "DIN 86088 / EEMUA";
+      if (STATE.mat === "COPPER") return "EN 1057";
+      if (STATE.mat === "ALU") return "ASTM B361";
+      if (STATE.mat === "HYD") return "EN 10305-4 / DIN 2353";
+      if (STATE.std === "ASME") return "ASME B16.9";
+      if (STATE.std === "GOST") return STATE.cat === "tees" ? "ГОСТ 17376" : "ГОСТ 17378";
+      return STATE.mat === "INOX" ? "EN 10253-4" : "EN 10253-2";
+    }
+
+    // =========================================================================
+    // 3. ГАРАНТОВАНИЙ ЗОВНІШНІЙ ОБХІД ТРИКУТНИКІВ (FIX INVERTED BRANCH BUG!)
+    // =========================================================================
+    function pushTriOutward(indices, positions, a, b, c, nx, ny, nz) {
+      const ax = positions[a * 3], ay = positions[a * 3 + 1], az = positions[a * 3 + 2];
+      const abx = positions[b * 3] - ax, aby = positions[b * 3 + 1] - ay, abz = positions[b * 3 + 2] - az;
+      const acx = positions[c * 3] - ax, acy = positions[c * 3 + 1] - ay, acz = positions[c * 3 + 2] - az;
+      const cx = aby * acz - abz * acy;
+      const cy = abz * acx - abx * acz;
+      const cz = abx * acy - aby * acx;
+      if (cx * nx + cy * ny + cz * nz < 0) indices.push(a, c, b);
+      else indices.push(a, b, c);
+    }
+
+    function pushQuadOutward(indices, positions, a, b, c, d, nx, ny, nz) {
+      pushTriOutward(indices, positions, a, b, c, nx, ny, nz);
+      pushTriOutward(indices, positions, a, c, d, nx, ny, nz);
+    }
+
+    function createSatinTextures(maxAniso) {
+      const size = 256;
+      const mk = () => { const c = document.createElement("canvas"); c.width = size; c.height = size; return c; };
+      const cCol = mk(), gCol = cCol.getContext("2d");
+      const cRgh = mk(), gRgh = cRgh.getContext("2d");
+      const cBmp = mk(), gBmp = cBmp.getContext("2d");
+
+      const imgCol = gCol.createImageData(size, size);
+      const imgRgh = gRgh.createImageData(size, size);
+      const imgBmp = gBmp.createImageData(size, size);
+
+      const rowNoise = new Float32Array(size);
+      for (let y = 0; y < size; y++) {
+        rowNoise[y] = Math.sin(y * 1.9) * 0.42 + Math.sin(y * 4.7) * 0.34 + (Math.random() - 0.5) * 0.85;
+      }
+      for (let y = 0; y < size; y++) {
+        const rn = rowNoise[y];
+        for (let x = 0; x < size; x++) {
+          const fine = (Math.random() - 0.5) * 0.22;
+          const v = clamp(0.5 + rn * 0.28 + fine * 0.14, 0, 1);
+          const idx = (y * size + x) * 4;
+          const cVal = clamp(Math.round(226 + (v - 0.5) * 36), 202, 250);
+          imgCol.data[idx] = imgCol.data[idx + 1] = imgCol.data[idx + 2] = cVal;
+          imgCol.data[idx + 3] = 255;
+          const rVal = clamp(Math.round((0.24 + (1 - v) * 0.24) * 255), 60, 124);
+          imgRgh.data[idx] = imgRgh.data[idx + 1] = imgRgh.data[idx + 2] = rVal;
+          imgRgh.data[idx + 3] = 255;
+          const bVal = Math.round(v * 255);
+          imgBmp.data[idx] = imgBmp.data[idx + 1] = imgBmp.data[idx + 2] = bVal;
+          imgBmp.data[idx + 3] = 255;
+        }
+      }
+      gCol.putImageData(imgCol, 0, 0);
+      gRgh.putImageData(imgRgh, 0, 0);
+      gBmp.putImageData(imgBmp, 0, 0);
+
+      const wrap = (cv, rx, ry, isCol) => {
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(rx, ry);
+        t.anisotropy = Math.min(8, maxAniso || 4);
+        if (isCol && "colorSpace" in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+        else if (isCol && THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+        return t;
+      };
+      return {
+        col: wrap(cCol, 2, 4, true),
+        rgh: wrap(cRgh, 2, 4, false),
+        bmp: wrap(cBmp, 2, 4, false)
+      };
+    }
+
+    // 1) Трійник — горизонтальна магістраль X [-A, +A] (усі трикутники через pushQuadOutward)
+    function createRunPipeX(A, D1, segV) {
+      const rOut = D1 * 0.5;
+      const wall = clamp(D1 * 0.075, 2.2, D1 * 0.14);
+      const rIn = Math.max(1.0, rOut - wall);
+      const land = Math.min(1.5, Math.max(0.4, wall * 0.24));
+      const rLand = Math.min(rOut - 0.2, rIn + land);
+      const bevelRad = (37.5 * Math.PI) / 180;
+      const sinB = Math.sin(bevelRad), cosB = Math.cos(bevelRad);
+      const axBev = Math.min(A * 0.22, Math.max((rOut - rLand) * Math.tan(bevelRad), D1 * 0.042));
+
+      const pos = [], norm = [], uvs = [], idx = [], groups = [];
+      const addBand = (x0, r0, x1, r1, nx0, nr0, matIdx) => {
+        const sStart = idx.length, base = pos.length / 3;
+        for (let j = 0; j <= segV; j++) {
+          const v = j / segV, th = j === segV ? 0 : v * Math.PI * 2;
+          const ct = Math.cos(th), st = Math.sin(th);
+          pos.push(x0, r0 * ct, r0 * st); norm.push(nx0, nr0 * ct, nr0 * st); uvs.push(v * 2, 0);
+          pos.push(x1, r1 * ct, r1 * st); norm.push(nx0, nr0 * ct, nr0 * st); uvs.push(v * 2, 2);
+        }
+        for (let j = 0; j < segV; j++) {
+          const thM = ((j + 0.5) / segV) * Math.PI * 2;
+          const a = base + j * 2, b = a + 1, c = a + 3, d = a + 2;
+          pushQuadOutward(idx, pos, a, b, c, d, nx0, nr0 * Math.cos(thM), nr0 * Math.sin(thM));
+        }
+        groups.push({ start: sStart, count: idx.length - sStart, mat: matIdx });
+      };
+
+      addBand(-A + axBev, rOut, A - axBev, rOut, 0, 1, 0);
+      addBand(-A, rIn, A, rIn, 0, -1, 2);
+      addBand(-A, rLand, -A + axBev, rOut, -cosB, sinB, 1);
+      addBand(-A, rIn, -A, rLand, -1, 0, 1);
+      addBand(A - axBev, rOut, A, rLand, cosB, sinB, 1);
+      addBand(A, rLand, A, rIn, 1, 0, 1);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      groups.forEach(g => geo.addGroup(g.start, g.count, g.mat));
+      return geo;
+    }
+
+    // 2) Трійник — вертикальний патрубок +Y [ySad, +C] (гарантовано зовнішній обхід!)
+    function createBranchPipeY(C, D1, D2, segV) {
+      const r1 = D1 * 0.5, r2 = D2 * 0.5;
+      const wall = clamp(D2 * 0.075, 2.0, D2 * 0.14);
+      const rIn = Math.max(0.8, r2 - wall);
+      const land = Math.min(1.4, Math.max(0.35, wall * 0.24));
+      const rLand = Math.min(r2 - 0.18, rIn + land);
+      const bevelRad = (37.5 * Math.PI) / 180;
+      const sinB = Math.sin(bevelRad), cosB = Math.cos(bevelRad);
+      const axBev = Math.min(Math.max(2, (C - r1) * 0.45), Math.max((r2 - rLand) * Math.tan(bevelRad), D2 * 0.042));
+      const yTopBev = Math.max(r1 * 0.45, C - axBev);
+
+      const pos = [], norm = [], uvs = [], idx = [], groups = [];
+
+      // Зовнішня стінка з плавною галтеллю в основі
+      const s0 = idx.length, rings = 12, stride = segV + 1, b0 = pos.length / 3;
+      const flareH = Math.min(Math.max(4, (C - r1) * 0.3), r2 * 0.26);
+      const flareR = Math.min(r2 * 0.085, Math.max(1.2, (r1 - r2) * 0.16 + r2 * 0.04));
+
+      for (let i = 0; i <= rings; i++) {
+        const t = i / rings;
+        for (let j = 0; j <= segV; j++) {
+          const v = j / segV, th = j === segV ? 0 : v * Math.PI * 2;
+          const ct = Math.cos(th), st = Math.sin(th);
+          const z = r2 * st;
+          const ySad = Math.sqrt(Math.max(0, r1 * r1 - Math.min(r1 * r1, z * z))) - 1.4;
+          const y = ySad + t * (yTopBev - ySad);
+          const dist = Math.max(0, y - ySad);
+          const f = dist < flareH ? Math.pow(1 - dist / flareH, 2) : 0;
+          const rr = r2 + flareR * f;
+          const slopeY = f > 0.001 ? 0.22 * f : 0;
+          const nLen = Math.hypot(1, slopeY);
+          pos.push(rr * ct, y, rr * st);
+          norm.push(ct / nLen, slopeY / nLen, st / nLen);
+          uvs.push(v * 2, t * 1.5);
+        }
+      }
+      for (let i = 0; i < rings; i++) {
+        for (let j = 0; j < segV; j++) {
+          const thM = ((j + 0.5) / segV) * Math.PI * 2;
+          const a = b0 + i * stride + j, b = a + 1, c = a + stride + 1, d = a + stride;
+          pushQuadOutward(idx, pos, a, b, c, d, Math.cos(thM), 0.08, Math.sin(thM));
+        }
+      }
+      groups.push({ start: s0, count: idx.length - s0, mat: 0 });
+
+      // Внутрішній темний канал
+      const s2 = idx.length, bIn = pos.length / 3;
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV, th = j === segV ? 0 : v * Math.PI * 2;
+        const ct = Math.cos(th), st = Math.sin(th);
+        pos.push(rIn * ct, 0, rIn * st); norm.push(-ct, 0, -st); uvs.push(v, 0);
+        pos.push(rIn * ct, C, rIn * st); norm.push(-ct, 0, -st); uvs.push(v, 1);
+      }
+      for (let j = 0; j < segV; j++) {
+        const thM = ((j + 0.5) / segV) * Math.PI * 2;
+        const a = bIn + j * 2, b = a + 1, c = a + 3, d = a + 2;
+        pushQuadOutward(idx, pos, a, b, c, d, -Math.cos(thM), 0, -Math.sin(thM));
+      }
+      groups.push({ start: s2, count: idx.length - s2, mat: 2 });
+
+      // Верхня полірована 37,5° V-фаска + притуплення
+      const s1 = idx.length;
+      const addCapBand = (y0, r0, y1, r1b, nr, ny) => {
+        const base = pos.length / 3;
+        for (let j = 0; j <= segV; j++) {
+          const v = j / segV, th = j === segV ? 0 : v * Math.PI * 2;
+          const ct = Math.cos(th), st = Math.sin(th);
+          pos.push(r0 * ct, y0, r0 * st); norm.push(nr * ct, ny, nr * st); uvs.push(v, 0);
+          pos.push(r1b * ct, y1, r1b * st); norm.push(nr * ct, ny, nr * st); uvs.push(v, 1);
+        }
+        for (let j = 0; j < segV; j++) {
+          const thM = ((j + 0.5) / segV) * Math.PI * 2;
+          const a = base + j * 2, b = a + 1, c = a + 3, d = a + 2;
+          pushQuadOutward(idx, pos, a, b, c, d, nr * Math.cos(thM), ny, nr * Math.sin(thM));
+        }
+      };
+      addCapBand(yTopBev, r2, C, rLand, sinB, cosB);
+      addCapBand(C, rLand, C, rIn, 0, 1);
+      groups.push({ start: s1, count: idx.length - s1, mat: 1 });
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      groups.forEach(g => geo.addGroup(g.start, g.count, g.mat));
+      return geo;
+    }
+
+    // 3) Концентричний або Ексцентричний перехід (плоский низ y = -R1 для ексцентричного!)
+    function createReducerGeometry(H, D1, D2, isEcc, segV) {
+      const r1 = D1 * 0.5, r2 = D2 * 0.5;
+      const wall = clamp(D2 * 0.08, 2.0, D2 * 0.14);
+      const r1In = Math.max(1.0, r1 - wall);
+      const r2In = Math.max(0.8, r2 - wall);
+      const land = Math.min(1.4, Math.max(0.35, wall * 0.24));
+      const r1Land = Math.min(r1 - 0.18, r1In + land);
+      const r2Land = Math.min(r2 - 0.18, r2In + land);
+
+      const bevelRad = (37.5 * Math.PI) / 180;
+      const sinB = Math.sin(bevelRad), cosB = Math.cos(bevelRad);
+      const bevL = Math.min(H * 0.10, Math.max((r1 - r1Land) * Math.tan(bevelRad), D1 * 0.036));
+      const bevR = Math.min(H * 0.10, Math.max((r2 - r2Land) * Math.tan(bevelRad), D2 * 0.036));
+
+      const xL = -H * 0.5, xR = H * 0.5;
+      const tanL = xL + Math.max(bevL + 1.5, H * 0.18);
+      const tanR = xR - Math.max(bevR + 1.5, H * 0.18);
+      const yOff2 = isEcc ? -(r1 - r2) : 0; // Плоский низ: yOff2 - r2 = -r1!
+
+      const pos = [], norm = [], uvs = [], idx = [], groups = [];
+
+      const addLoftRingPair = (xA, rA, yA, xB, rB, yB, matIdx, isInner, customNx, customNr) => {
+        const sStart = idx.length, base = pos.length / 3;
+        const dx = xB - xA, dr = rB - rA, dy = yB - yA;
+        for (let j = 0; j <= segV; j++) {
+          const v = j / segV, th = j === segV ? 0 : v * Math.PI * 2;
+          const ct = Math.cos(th), st = Math.sin(th);
+          let nx, ny, nz;
+          if (customNx !== undefined) {
+            nx = customNx; ny = customNr * ct; nz = customNr * st;
+          } else {
+            // Дотичний вектор вздовж твірної T = (dx, dy + dr*ct, dr*st) та по колу U = (0, -st, ct)
+            const tx = dx, ty = dy + dr * ct, tz = dr * st;
+            const ux = 0, uy = -st, uz = ct;
+            nx = uy * tz - uz * ty;
+            ny = uz * tx - ux * tz;
+            nz = ux * ty - uy * tx;
+            if (isInner) { nx = -nx; ny = -ny; nz = -nz; }
+            const len = Math.hypot(nx, ny, nz) || 1;
+            nx /= len; ny /= len; nz /= len;
+          }
+          pos.push(xA, yA + rA * ct, rA * st); norm.push(nx, ny, nz); uvs.push(v * 2, (xA - xL) / Math.max(1, H) * 2);
+          pos.push(xB, yB + rB * ct, rB * st); norm.push(nx, ny, nz); uvs.push(v * 2, (xB - xL) / Math.max(1, H) * 2);
+        }
+        for (let j = 0; j < segV; j++) {
+          const thM = ((j + 0.5) / segV) * Math.PI * 2;
+          const ct = Math.cos(thM), st = Math.sin(thM);
+          let nx, ny, nz;
+          if (customNx !== undefined) {
+            nx = customNx; ny = customNr * ct; nz = customNr * st;
+          } else {
+            nx = isInner ? 0 : -dr / (Math.hypot(dx, dr) || 1);
+            ny = (isInner ? -1 : 1) * ct;
+            nz = (isInner ? -1 : 1) * st;
+          }
+          const a = base + j * 2, b = a + 1, c = a + 3, d = a + 2;
+          pushQuadOutward(idx, pos, a, b, c, d, nx, ny, nz);
+        }
+        groups.push({ start: sStart, count: idx.length - sStart, mat: matIdx });
+      };
+
+      // 0: Зовнішня стінка (лівий циліндр + конус + правий циліндр)
+      addLoftRingPair(xL + bevL, r1, 0, tanL, r1, 0, 0, false, 0, 1);
+      addLoftRingPair(tanL, r1, 0, tanR, r2, yOff2, 0, false);
+      addLoftRingPair(tanR, r2, yOff2, xR - bevR, r2, yOff2, 0, false, 0, 1);
+
+      // 2: Внутрішній канал
+      addLoftRingPair(xL, r1In, 0, tanL, r1In, 0, 2, true, 0, -1);
+      addLoftRingPair(tanL, r1In, 0, tanR, r2In, yOff2, 2, true);
+      addLoftRingPair(tanR, r2In, yOff2, xR, r2In, yOff2, 2, true, 0, -1);
+
+      // 1: 37,5° V-фаски + притуплення на обох торцях
+      addLoftRingPair(xL, r1Land, 0, xL + bevL, r1, 0, 1, false, -cosB, sinB);
+      addLoftRingPair(xL, r1In, 0, xL, r1Land, 0, 1, false, -1, 0);
+      addLoftRingPair(xR - bevR, r2, yOff2, xR, r2Land, yOff2, 1, false, cosB, sinB);
+      addLoftRingPair(xR, r2Land, yOff2, xR, r2In, yOff2, 1, false, 1, 0);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      groups.forEach(g => geo.addGroup(g.start, g.count, g.mat));
+      return geo;
+    }
+
+    const VIEW3D = {
+      stage: null, cv: null, svg: null,
+      renderer: null, scene: null, cam: null, group: null, mats: null,
+      ok: false,
+
+      init() {
+        this.stage = document.getElementById("vp-stage");
+        this.cv = document.getElementById("vp-canvas");
+        this.svg = document.getElementById("vp-svg-3d");
+        if (typeof THREE === "undefined") { this.ok = false; return; }
+        try {
+          this.renderer = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true });
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          this.renderer.toneMappingExposure = 0.92;
+          if ("outputColorSpace" in this.renderer && THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+          else if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
+
+          this.scene = new THREE.Scene();
+          this.cam = new THREE.OrthographicCamera(-100, 100, 100, -100, 1, 20000);
+
+          try {
+            const ec = document.createElement("canvas");
+            ec.width = 512; ec.height = 256;
+            const ctx = ec.getContext("2d");
+            const gr = ctx.createLinearGradient(0, 0, 0, 256);
+            gr.addColorStop(0.0, "#0b1322");
+            gr.addColorStop(0.32, "#1e293b");
+            gr.addColorStop(0.55, "#334155");
+            gr.addColorStop(0.82, "#152033");
+            gr.addColorStop(1.0, "#080e1a");
+            ctx.fillStyle = gr; ctx.fillRect(0, 0, 512, 256);
+            const strip = (y, h, a) => {
+              const g = ctx.createLinearGradient(0, y, 0, y + h);
+              g.addColorStop(0, "rgba(255,255,255,0)");
+              g.addColorStop(0.5, `rgba(255,255,255,${a})`);
+              g.addColorStop(1, "rgba(255,255,255,0)");
+              ctx.fillStyle = g; ctx.fillRect(0, y, 512, h);
+            };
+            strip(28, 24, 0.72); strip(100, 30, 0.65); strip(176, 22, 0.48);
+            const et = new THREE.CanvasTexture(ec);
+            et.mapping = THREE.EquirectangularReflectionMapping;
+            const pm = new THREE.PMREMGenerator(this.renderer);
+            pm.compileEquirectangularShader();
+            this.scene.environment = pm.fromEquirectangular(et).texture;
+            et.dispose(); pm.dispose();
+          } catch (_) {}
+
+          this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.56));
+          const key = new THREE.DirectionalLight(0xffffff, 1.32);
+          key.position.set(-540, 760, 980);
+          this.scene.add(key);
+          const rim = new THREE.DirectionalLight(0x93c5fd, 0.55);
+          rim.position.set(760, -240, -680);
+          this.scene.add(rim);
+
+          const maxAniso = this.renderer.capabilities ? this.renderer.capabilities.getMaxAnisotropy() : 4;
+          const satin = createSatinTextures(maxAniso);
+
+          this.mats = {
+            body: new THREE.MeshStandardMaterial({
+              color: 0xf2b705, map: satin.col, metalness: 0.42, roughness: 0.34,
+              roughnessMap: satin.rgh, bumpMap: satin.bmp, bumpScale: 1.2, envMapIntensity: 0.95
+            }),
+            rim: new THREE.MeshStandardMaterial({
+              color: 0xdce6f2, metalness: 0.85, roughness: 0.22, envMapIntensity: 1.15
+            }),
+            bore: new THREE.MeshStandardMaterial({
+              color: 0x0d1522, metalness: 0.22, roughness: 0.82
+            })
+          };
+
+          this.group = new THREE.Group();
+          this.scene.add(this.group);
+          this.ok = true;
+        } catch (_) {
+          this.ok = false;
+        }
+      },
+
+      clearGroup() {
+        if (!this.group) return;
+        while (this.group.children.length) {
+          const ch = this.group.children.pop();
+          ch.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+        }
+        if (this.renderer) this.renderer.clear();
+      },
+
+      frameAndRender(padTop, padBot, padLeft, padRight) {
+        const box3 = new THREE.Box3().setFromObject(this.group);
+        const center = new THREE.Vector3(), size = new THREE.Vector3();
+        box3.getCenter(center); box3.getSize(size);
+        const span = Math.max(size.x, size.y, size.z, 25);
+
+        const w = Math.max(220, this.stage.clientWidth || 360);
+        const h = Math.max(220, this.stage.clientHeight || 320);
+        this.renderer.setSize(w, h, false);
+
+        const dist = Math.max(span * 10, 4000);
+        this.cam.near = 1; this.cam.far = dist * 4;
+        this.cam.position.set(center.x, center.y, center.z + dist);
+        this.cam.up.set(0, 1, 0);
+        this.cam.lookAt(center);
+        this.cam.updateMatrixWorld();
+
+        const availW = Math.max(60, w - padLeft - padRight);
+        const availH = Math.max(60, h - padTop - padBot);
+        const worldPerPx = Math.max(size.x / availW, size.y / availH) * 1.08;
+        const cxPx = padLeft + availW * 0.5, cyPx = padTop + availH * 0.5;
+        this.cam.left = -cxPx * worldPerPx;
+        this.cam.right = (w - cxPx) * worldPerPx;
+        this.cam.top = cyPx * worldPerPx;
+        this.cam.bottom = -(h - cyPx) * worldPerPx;
+        this.cam.updateProjectionMatrix();
+
+        this.renderer.clear();
+        this.renderer.render(this.scene, this.cam);
+
+        const pr = (x, y) => {
+          const p = new THREE.Vector3(x, y, 0).project(this.cam);
+          return [(p.x * 0.5 + 0.5) * w, (-p.y * 0.5 + 0.5) * h];
+        };
+        return { w, h, pr };
+      },
+
+      renderTee(data) {
+        if (!this.ok) return;
+        this.clearGroup();
+        const { D1, D2, A, C, mat } = data;
+        this.mats.body.color.set(mat.color);
+        this.mats.body.bumpScale = Math.max(0.25, 0.0032 * Math.max(2 * A, C + D1 * 0.5));
+        this.group.add(new THREE.Mesh(createRunPipeX(A, D1, 44), [this.mats.body, this.mats.rim, this.mats.bore]));
+        this.group.add(new THREE.Mesh(createBranchPipeY(C, D1, D2, 44), [this.mats.body, this.mats.rim, this.mats.bore]));
+        const { w, h, pr } = this.frameAndRender(56, 56, 72, 62);
+        this.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        this.svg.innerHTML = buildTeeOverlaySVG(data, pr, w, h);
+      },
+
+      renderReducer(data) {
+        if (!this.ok) return;
+        this.clearGroup();
+        const { D1, D2, redH, mat } = data;
+        const isEcc = STATE.redType === "eccentric";
+        this.mats.body.color.set(mat.color);
+        this.mats.body.bumpScale = Math.max(0.25, 0.0034 * Math.max(redH, D1));
+        this.group.add(new THREE.Mesh(createReducerGeometry(redH, D1, D2, isEcc, 44), [this.mats.body, this.mats.rim, this.mats.bore]));
+        const { w, h, pr } = this.frameAndRender(46, 52, 64, 68);
+        this.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        this.svg.innerHTML = buildReducerOverlaySVG(data, pr, w, h);
+      }
+    };
+
+    // =========================================================================
+    // 4. ПЛАВАЮЧІ ОВЕРЛЕЇ ТА 2D-КРЕСЛЕННЯ (БЕЗ ТАБЛИЧОК)
+    // =========================================================================
+    function buildTeeOverlaySVG(data, pr, w, h) {
+      const { D1, D2, A, L, C, teeH, unsupported } = data;
+      if (unsupported) return "";
+      const r1 = D1 * 0.5, r2 = D2 * 0.5;
+      const isReducing = STATE.teeType === "reducing" && Math.abs(D1 - D2) > 0.01;
+
+      const [xL, yRunTop] = pr(-A, r1);
+      const [xR, yRunBot] = pr(A, -r1);
+      const [xMid, yAxis] = pr(0, 0);
+      const [xBrL, yBrTop] = pr(-r2, C);
+      const [xBrR] = pr(r2, C);
+
+      const xD1 = Math.min(w - 18, xR + 18);
+      const yD2 = Math.max(36, yBrTop - 15);
+      const xC = Math.max(32, xL - 16);
+      const xH = Math.max(14, xC - 26);
+      const yA = Math.min(h - 30, yRunBot + 16);
+      const yL = Math.min(h - 9, yA + 19);
+
+      let out = `<defs>
+        <marker id="tYS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#f2b705"/></marker>
+        <marker id="tYE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#f2b705"/></marker>
+        <marker id="tBS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#38bdf8"/></marker>
+        <marker id="tBE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#38bdf8"/></marker>
+        <marker id="tWS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#e2e8f0"/></marker>
+        <marker id="tWE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#e2e8f0"/></marker>
+      </defs>`;
+
+      out += `<line x1="${(xL - 8).toFixed(1)}" y1="${yAxis.toFixed(1)}" x2="${(xR + 8).toFixed(1)}" y2="${yAxis.toFixed(1)}" stroke="rgba(148,163,184,0.34)" stroke-width="1" stroke-dasharray="6,3.5"/>`;
+      out += `<line x1="${xMid.toFixed(1)}" y1="${(yBrTop - 8).toFixed(1)}" x2="${xMid.toFixed(1)}" y2="${(yRunBot + 8).toFixed(1)}" stroke="rgba(148,163,184,0.34)" stroke-width="1" stroke-dasharray="6,3.5"/>`;
+
+      if (isReducing) {
+        out += `<line x1="${xBrL.toFixed(1)}" y1="${yBrTop.toFixed(1)}" x2="${xBrL.toFixed(1)}" y2="${(yD2 - 4).toFixed(1)}" stroke="rgba(56,189,248,0.45)" stroke-width="0.95"/>`;
+        out += `<line x1="${xBrR.toFixed(1)}" y1="${yBrTop.toFixed(1)}" x2="${xBrR.toFixed(1)}" y2="${(yD2 - 4).toFixed(1)}" stroke="rgba(56,189,248,0.45)" stroke-width="0.95"/>`;
+        out += `<line x1="${xBrL.toFixed(1)}" y1="${yD2.toFixed(1)}" x2="${xBrR.toFixed(1)}" y2="${yD2.toFixed(1)}" stroke="#38bdf8" stroke-width="1.25" marker-start="url(#tBS)" marker-end="url(#tBE)"/>`;
+        out += `<text class="dim-lbl" font-size="10.6" x="${xMid.toFixed(1)}" y="${(yD2 - 5).toFixed(1)}" fill="#38bdf8" text-anchor="middle">Ø${fmt(D2, 2)}</text>`;
+      }
+
+      out += `<line x1="${xR.toFixed(1)}" y1="${yRunTop.toFixed(1)}" x2="${(xD1 + 4).toFixed(1)}" y2="${yRunTop.toFixed(1)}" stroke="rgba(242,183,5,0.45)" stroke-width="0.95"/>`;
+      out += `<line x1="${xR.toFixed(1)}" y1="${yRunBot.toFixed(1)}" x2="${(xD1 + 4).toFixed(1)}" y2="${yRunBot.toFixed(1)}" stroke="rgba(242,183,5,0.45)" stroke-width="0.95"/>`;
+      out += `<line x1="${xD1.toFixed(1)}" y1="${yRunTop.toFixed(1)}" x2="${xD1.toFixed(1)}" y2="${yRunBot.toFixed(1)}" stroke="#f2b705" stroke-width="1.25" marker-start="url(#tYS)" marker-end="url(#tYE)"/>`;
+      out += `<text class="dim-lbl" font-size="10.4" x="${(xD1 + 12).toFixed(1)}" y="${yAxis.toFixed(1)}" fill="#f2b705" text-anchor="middle" transform="rotate(-90 ${(xD1 + 12).toFixed(1)} ${yAxis.toFixed(1)})">Ø${fmt(D1, 2)}</text>`;
+
+      out += `<line x1="${xBrL.toFixed(1)}" y1="${yBrTop.toFixed(1)}" x2="${(xH - 4).toFixed(1)}" y2="${yBrTop.toFixed(1)}" stroke="rgba(56,189,248,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xL.toFixed(1)}" y1="${yAxis.toFixed(1)}" x2="${(xC - 4).toFixed(1)}" y2="${yAxis.toFixed(1)}" stroke="rgba(56,189,248,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xC.toFixed(1)}" y1="${yBrTop.toFixed(1)}" x2="${xC.toFixed(1)}" y2="${yAxis.toFixed(1)}" stroke="#38bdf8" stroke-width="1.25" marker-start="url(#tBS)" marker-end="url(#tBE)"/>`;
+      const yCMid = (yBrTop + yAxis) * 0.5;
+      out += `<text class="dim-lbl" font-size="10.2" x="${(xC - 5).toFixed(1)}" y="${yCMid.toFixed(1)}" fill="#38bdf8" text-anchor="middle" transform="rotate(-90 ${(xC - 5).toFixed(1)} ${yCMid.toFixed(1)})">C=${fmt(C, 1)}</text>`;
+
+      out += `<line x1="${xL.toFixed(1)}" y1="${yRunBot.toFixed(1)}" x2="${(xH - 4).toFixed(1)}" y2="${yRunBot.toFixed(1)}" stroke="rgba(226,232,240,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xH.toFixed(1)}" y1="${yBrTop.toFixed(1)}" x2="${xH.toFixed(1)}" y2="${yRunBot.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.2" marker-start="url(#tWS)" marker-end="url(#tWE)"/>`;
+      const yHMid = (yBrTop + yRunBot) * 0.5;
+      out += `<text class="dim-lbl" font-size="10.2" x="${(xH - 5).toFixed(1)}" y="${yHMid.toFixed(1)}" fill="#f8fafc" text-anchor="middle" transform="rotate(-90 ${(xH - 5).toFixed(1)} ${yHMid.toFixed(1)})">H=${fmt(teeH, 1)}</text>`;
+
+      out += `<line x1="${xL.toFixed(1)}" y1="${yRunBot.toFixed(1)}" x2="${xL.toFixed(1)}" y2="${(yL + 4).toFixed(1)}" stroke="rgba(242,183,5,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xMid.toFixed(1)}" y1="${yRunBot.toFixed(1)}" x2="${xMid.toFixed(1)}" y2="${(yA + 4).toFixed(1)}" stroke="rgba(242,183,5,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xL.toFixed(1)}" y1="${yA.toFixed(1)}" x2="${xMid.toFixed(1)}" y2="${yA.toFixed(1)}" stroke="#f2b705" stroke-width="1.25" marker-start="url(#tYS)" marker-end="url(#tYE)"/>`;
+      out += `<text class="dim-lbl" font-size="10.3" x="${((xL + xMid) * 0.5).toFixed(1)}" y="${(yA - 4).toFixed(1)}" fill="#f2b705" text-anchor="middle">A=${fmt(A, 1)}</text>`;
+
+      out += `<line x1="${xR.toFixed(1)}" y1="${yRunBot.toFixed(1)}" x2="${xR.toFixed(1)}" y2="${(yL + 4).toFixed(1)}" stroke="rgba(226,232,240,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xL.toFixed(1)}" y1="${yL.toFixed(1)}" x2="${xR.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.2" marker-start="url(#tWS)" marker-end="url(#tWE)"/>`;
+      out += `<text class="dim-lbl" font-size="10.4" x="${xMid.toFixed(1)}" y="${(yL - 4).toFixed(1)}" fill="#f8fafc" text-anchor="middle">L=${fmt(L, 1)} mm</text>`;
+
+      return out;
+    }
+
+    function buildReducerOverlaySVG(data, pr, w, h) {
+      const { D1, D2, redH, ecc, unsupported } = data;
+      if (unsupported) return "";
+      const r1 = D1 * 0.5, r2 = D2 * 0.5;
+      const isEcc = STATE.redType === "eccentric";
+      const yOff2 = isEcc ? -(r1 - r2) : 0;
+
+      const [xL, yLTop] = pr(-redH * 0.5, r1);
+      const [, yLBot] = pr(-redH * 0.5, -r1);
+      const [xR, yRTop] = pr(redH * 0.5, yOff2 + r2);
+      const [, yRBot] = pr(redH * 0.5, yOff2 - r2);
+      const [, yAx1] = pr(0, 0);
+      const [, yAx2] = pr(0, yOff2);
+
+      const xD1 = Math.max(22, xL - 18);
+      const xD2 = Math.min(w - 22, xR + 18);
+      const yH = Math.min(h - 16, Math.max(yLBot, yRBot) + 22);
+
+      let out = `<defs>
+        <marker id="rYS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#f2b705"/></marker>
+        <marker id="rYE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#f2b705"/></marker>
+        <marker id="rBS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#38bdf8"/></marker>
+        <marker id="rBE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#38bdf8"/></marker>
+        <marker id="rWS" markerWidth="5.5" markerHeight="5.5" refX="1" refY="2.75" orient="auto"><path d="M5.5,0.5 L0,2.75 L5.5,5 Z" fill="#e2e8f0"/></marker>
+        <marker id="rWE" markerWidth="5.5" markerHeight="5.5" refX="4.5" refY="2.75" orient="auto"><path d="M0,0.5 L5.5,2.75 L0,5 Z" fill="#e2e8f0"/></marker>
+      </defs>`;
+
+      // Осьові лінії
+      out += `<line x1="${(xL - 8).toFixed(1)}" y1="${yAx1.toFixed(1)}" x2="${(xR + 8).toFixed(1)}" y2="${yAx1.toFixed(1)}" stroke="rgba(148,163,184,0.36)" stroke-width="1" stroke-dasharray="6,3.5"/>`;
+      if (isEcc) {
+        out += `<line x1="${(xL - 8).toFixed(1)}" y1="${yAx2.toFixed(1)}" x2="${(xR + 8).toFixed(1)}" y2="${yAx2.toFixed(1)}" stroke="rgba(245,158,11,0.5)" stroke-width="1" stroke-dasharray="5,3"/>`;
+      }
+
+      // Ліва виноска Ø D1
+      out += `<line x1="${xL.toFixed(1)}" y1="${yLTop.toFixed(1)}" x2="${(xD1 - 4).toFixed(1)}" y2="${yLTop.toFixed(1)}" stroke="rgba(242,183,5,0.45)" stroke-width="0.95"/>`;
+      out += `<line x1="${xL.toFixed(1)}" y1="${yLBot.toFixed(1)}" x2="${(xD1 - 4).toFixed(1)}" y2="${yLBot.toFixed(1)}" stroke="rgba(242,183,5,0.45)" stroke-width="0.95"/>`;
+      out += `<line x1="${xD1.toFixed(1)}" y1="${yLTop.toFixed(1)}" x2="${xD1.toFixed(1)}" y2="${yLBot.toFixed(1)}" stroke="#f2b705" stroke-width="1.25" marker-start="url(#rYS)" marker-end="url(#rYE)"/>`;
+      out += `<text class="dim-lbl" font-size="10.4" x="${(xD1 - 6).toFixed(1)}" y="${yAx1.toFixed(1)}" fill="#f2b705" text-anchor="middle" transform="rotate(-90 ${(xD1 - 6).toFixed(1)} ${yAx1.toFixed(1)})">Ø${fmt(D1, 2)}</text>`;
+
+      // Права виноска Ø D2
+      out += `<line x1="${xR.toFixed(1)}" y1="${yRTop.toFixed(1)}" x2="${(xD2 + 4).toFixed(1)}" y2="${yRTop.toFixed(1)}" stroke="rgba(56,189,248,0.45)" stroke-width="0.95"/>`;
+      out += `<line x1="${xR.toFixed(1)}" y1="${yRBot.toFixed(1)}" x2="${(xD2 + 4).toFixed(1)}" y2="${yRBot.toFixed(1)}" stroke="rgba(56,189,248,0.45)" stroke-width="0.95"/>`;
+      out += `<line x1="${xD2.toFixed(1)}" y1="${yRTop.toFixed(1)}" x2="${xD2.toFixed(1)}" y2="${yRBot.toFixed(1)}" stroke="#38bdf8" stroke-width="1.25" marker-start="url(#rBS)" marker-end="url(#rBE)"/>`;
+      out += `<text class="dim-lbl" font-size="10.4" x="${(xD2 + 12).toFixed(1)}" y="${yAx2.toFixed(1)}" fill="#38bdf8" text-anchor="middle" transform="rotate(-90 ${(xD2 + 12).toFixed(1)} ${yAx2.toFixed(1)})">Ø${fmt(D2, 2)}</text>`;
+
+      // Нижня виноска H
+      out += `<line x1="${xL.toFixed(1)}" y1="${yLBot.toFixed(1)}" x2="${xL.toFixed(1)}" y2="${(yH + 4).toFixed(1)}" stroke="rgba(226,232,240,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xR.toFixed(1)}" y1="${yRBot.toFixed(1)}" x2="${xR.toFixed(1)}" y2="${(yH + 4).toFixed(1)}" stroke="rgba(226,232,240,0.42)" stroke-width="0.95"/>`;
+      out += `<line x1="${xL.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${xR.toFixed(1)}" y2="${yH.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.25" marker-start="url(#rWS)" marker-end="url(#rWE)"/>`;
+      out += `<text class="dim-lbl" font-size="10.6" x="${((xL + xR) * 0.5).toFixed(1)}" y="${(yH - 5).toFixed(1)}" fill="#f8fafc" text-anchor="middle">H = ${fmt(redH, 1)} mm</text>`;
+
+      // Виноска зміщення e для ексцентричного
+      if (isEcc && ecc > 0.01) {
+        const xe = (xL + xR) * 0.5;
+        out += `<line x1="${xe.toFixed(1)}" y1="${yAx1.toFixed(1)}" x2="${xe.toFixed(1)}" y2="${yAx2.toFixed(1)}" stroke="#f59e0b" stroke-width="1.4"/>`;
+        out += `<text class="dim-lbl" font-size="10.4" x="${(xe + 6).toFixed(1)}" y="${((yAx1 + yAx2) * 0.5 + 3.5).toFixed(1)}" fill="#fbbf24" text-anchor="start">e=${fmt(ecc, 1)}</text>`;
+      }
+
+      return out;
+    }
+
+    function renderTee2D(data) {
+      const svg = document.getElementById("vp-svg-2d");
+      const stage = document.getElementById("vp-stage");
+      const w = Math.max(220, stage.clientWidth || 360);
+      const h = Math.max(220, stage.clientHeight || 320);
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+      const { D1, D2, A, C, mat } = data;
+      const r1 = D1 * 0.5, r2 = D2 * 0.5;
+      const padTop = 56, padBot = 56, padLeft = 72, padRight = 62;
+      const availW = Math.max(60, w - padLeft - padRight), availH = Math.max(60, h - padTop - padBot);
+      const sc = Math.min(availW / (2 * A), availH / (C + r1));
+      const cxPx = padLeft + availW * 0.5, cyPx = padTop + availH * 0.5, midY = (C - r1) * 0.5;
+      const pr = (x, y) => [cxPx + x * sc, cyPx - (y - midY) * sc];
+
+      const [xL, yRunTop] = pr(-A, r1), [xR, yRunBot] = pr(A, -r1);
+      const [xBrL, yBrTop] = pr(-r2, C), [xBrR] = pr(r2, C);
+      const bev = Math.max(3, Math.min(6.5, D1 * sc * 0.06));
+
+      const pathRun = `M${(xL + bev).toFixed(1)},${yRunTop.toFixed(1)} L${(xR - bev).toFixed(1)},${yRunTop.toFixed(1)} L${xR.toFixed(1)},${(yRunTop + bev).toFixed(1)} L${xR.toFixed(1)},${(yRunBot - bev).toFixed(1)} L${(xR - bev).toFixed(1)},${yRunBot.toFixed(1)} L${(xL + bev).toFixed(1)},${yRunBot.toFixed(1)} L${xL.toFixed(1)},${(yRunBot - bev).toFixed(1)} L${xL.toFixed(1)},${(yRunTop + bev).toFixed(1)} Z`;
+      const pathBr = `M${xBrL.toFixed(1)},${yRunTop.toFixed(1)} L${xBrL.toFixed(1)},${(yBrTop + bev).toFixed(1)} L${(xBrL + bev).toFixed(1)},${yBrTop.toFixed(1)} L${(xBrR - bev).toFixed(1)},${yBrTop.toFixed(1)} L${xBrR.toFixed(1)},${(yBrTop + bev).toFixed(1)} L${xBrR.toFixed(1)},${yRunTop.toFixed(1)} Z`;
+
+      svg.innerHTML = `<path d="${pathRun}" fill="${mat.color}" fill-opacity="0.22" stroke="${mat.color}" stroke-width="1.8" stroke-linejoin="round"/>`
+        + `<path d="${pathBr}" fill="${mat.color}" fill-opacity="0.28" stroke="${mat.color}" stroke-width="1.8" stroke-linejoin="round"/>`
+        + buildTeeOverlaySVG(data, pr, w, h);
+    }
+
+    function renderReducer2D(data) {
+      const svg = document.getElementById("vp-svg-2d");
+      const stage = document.getElementById("vp-stage");
+      const w = Math.max(220, stage.clientWidth || 360);
+      const h = Math.max(220, stage.clientHeight || 320);
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+      const { D1, D2, redH, mat } = data;
+      const r1 = D1 * 0.5, r2 = D2 * 0.5;
+      const isEcc = STATE.redType === "eccentric";
+      const yOff2 = isEcc ? -(r1 - r2) : 0;
+
+      const padTop = 46, padBot = 52, padLeft = 64, padRight = 68;
+      const availW = Math.max(60, w - padLeft - padRight), availH = Math.max(60, h - padTop - padBot);
+      const sc = Math.min(availW / redH, availH / D1);
+      const cxPx = padLeft + availW * 0.5, cyPx = padTop + availH * 0.5;
+      const pr = (x, y) => [cxPx + x * sc, cyPx - y * sc];
+
+      const xL = -redH * 0.5, xR = redH * 0.5;
+      const tL = xL + redH * 0.18, tR = xR - redH * 0.18;
+      const pts = [
+        pr(xL, r1), pr(tL, r1), pr(tR, yOff2 + r2), pr(xR, yOff2 + r2),
+        pr(xR, yOff2 - r2), pr(tR, yOff2 - r2), pr(tL, -r1), pr(xL, -r1)
+      ];
+      const dPath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ") + " Z";
+
+      svg.innerHTML = `<path d="${dPath}" fill="${mat.color}" fill-opacity="0.24" stroke="${mat.color}" stroke-width="1.8" stroke-linejoin="round"/>`
+        + buildReducerOverlaySVG(data, pr, w, h);
+    }
+
+    // =========================================================================
+    // 5. ОНОВЛЕННЯ ІНТЕРФЕЙСУ ТА ОФЛАЙН-РАДНИКА
+    // =========================================================================
+    function updateUI() {
+      const data = getActiveData();
+      const { mat, main, second, unsupported, D1, D2, A, L, C, teeH, hOut, redH, deltaD, ecc, coneDeg } = data;
+      const isTee = STATE.cat === "tees";
+      const isEqual = isTee && STATE.teeType === "equal";
+
+      // Основні вкладки
+      document.querySelectorAll("#cat-tabs [data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === STATE.cat));
+
+      // Підперемикач типу
+      const subRow = document.getElementById("sub-row");
+      if (isTee) {
+        subRow.innerHTML = `
+          <button class="seg-btn ${STATE.teeType === "equal" ? "active" : ""}" type="button" data-sub="equal">Рівнопрохідний</button>
+          <button class="seg-btn ${STATE.teeType === "reducing" ? "active" : ""}" type="button" data-sub="reducing">Перехідний</button>`;
+      } else {
+        subRow.innerHTML = `
+          <button class="seg-btn ${STATE.redType === "concentric" ? "active" : ""}" type="button" data-sub="concentric">Концентричний</button>
+          <button class="seg-btn ${STATE.redType === "eccentric" ? "active" : ""}" type="button" data-sub="eccentric">Ексцентричний</button>`;
+      }
+      subRow.querySelectorAll("[data-sub]").forEach(b => {
+        b.onclick = () => {
+          if (isTee) STATE.teeType = b.dataset.sub;
+          else STATE.redType = b.dataset.sub;
+          updateUI();
+        };
+      });
+
+      // Кнопки вибору D1 / D2
+      const grid = document.getElementById("pipes-grid");
+      grid.classList.toggle("single", isEqual);
+      document.getElementById("col-branch").classList.toggle("hidden", isEqual);
+
+      document.getElementById("lbl-main-title").textContent = isTee
+        ? (isEqual ? "Основна труба D₁ = D₂" : "Магістраль D₁")
+        : "Великий кінець D₁";
+      document.getElementById("lbl-main-mat").textContent = mat.name;
+      document.getElementById("dot-main").style.background = mat.color;
+      document.getElementById("txt-main").textContent = `${main.label} Ø${fmt(D1, 1)}`;
+      document.getElementById("pill-main").textContent = mat.stdLocked ? mat.name : STATE.std;
+
+      if (!isEqual) {
+        document.getElementById("lbl-branch-title").textContent = isTee ? "Відгалуження D₂" : "Малий кінець D₂";
+        document.getElementById("dot-branch").style.background = mat.color;
+        const btnBr = document.getElementById("btn-open-branch");
+        if (second && !unsupported) {
+          btnBr.disabled = false;
+          document.getElementById("lbl-branch-nps").textContent = second.nps ? `NPS ${second.nps}` : "";
+          document.getElementById("txt-branch").textContent = `${second.label} Ø${fmt(D2, 1)}`;
+          document.getElementById("pill-branch").textContent = isTee ? `C=${fmt(C, 0)}` : `H=${fmt(redH, 0)}`;
+        } else {
+          btnBr.disabled = true;
+          document.getElementById("lbl-branch-nps").textContent = "—";
+          document.getElementById("txt-branch").textContent = "Немає станд.";
+          document.getElementById("pill-branch").textContent = "—";
+        }
+      }
+
+      // HUD
+      const typeLabel = isTee
+        ? (isEqual ? "Рівнопрохідний" : "Перехідний")
+        : (STATE.redType === "concentric" ? "Концентричний" : "Ексцентричний");
+      document.getElementById("vp-hud").innerHTML = `
+        <div class="hud-line hi"><span class="mat-dot" style="background:${mat.color}"></span><span>${getStdLabel()} · ${typeLabel}</span></div>
+        <div class="hud-line">${main.label}${!isEqual && second && !unsupported ? ` × ${second.label}` : ""} · ${mat.name}</div>`;
+
+      // 3D / 2D
+      const use2D = !VIEW3D.ok || STATE.viewMode === "2d";
+      const toggleBtn = document.getElementById("btn-toggle-view");
+      toggleBtn.classList.toggle("is-2d", use2D);
+      toggleBtn.textContent = use2D ? "2D ▸ 3D" : "3D ▸ 2D";
+
+      const stage = document.getElementById("vp-stage");
+      stage.classList.toggle("ghosted", Boolean(unsupported));
+      document.getElementById("vp-canvas").classList.toggle("hidden", use2D);
+      document.getElementById("vp-svg-3d").classList.toggle("hidden", use2D);
+      document.getElementById("vp-svg-2d").classList.toggle("hidden", !use2D);
+
+      if (isTee) {
+        if (use2D) renderTee2D(data);
+        else VIEW3D.renderTee(data);
+      } else {
+        if (use2D) renderReducer2D(data);
+        else VIEW3D.renderReducer(data);
+      }
+
+      // Пряме попередження на 3D-екрані
+      const noticeEl = document.getElementById("vp-notice-overlay");
+      if (unsupported) {
+        const meta = UNSUPPORTED_META[unsupported];
+        noticeEl.classList.remove("hidden");
+        noticeEl.innerHTML = `
+          <div class="vp-notice-card ${meta.cls}">
+            <div class="vp-notice-ico">${meta.ico}</div>
+            <div class="vp-notice-title">${meta.title}</div>
+            <div class="vp-notice-desc">${meta.desc}</div>
+          </div>`;
+      } else {
+        noticeEl.classList.add("hidden");
+        noticeEl.innerHTML = "";
+      }
+
+      // Картка результатів
+      const card = document.getElementById("data-card");
+      if (STATE.mat === "HYD" && main.hyd) {
+        const h = main.hyd;
+        card.innerHTML = `
+          <div class="data-hdr-block">
+            <div class="data-hdr-row"><span class="data-hdr-k">Гідравлічна труба:</span><span class="data-hdr-v">${h.label} · <span class="od-green">Ø ${fmt(h.od, 1)} mm</span></span></div>
+            <div class="data-hdr-row"><span class="data-hdr-k">Стандарт фітинга:</span><span class="data-hdr-v">DIN 2353 / ISO 8434-1 (24°)</span></div>
+          </div>
+          <div class="metrics-grid">
+            <div class="m-cell"><span class="m-k">Різьба з'єднання</span><span class="m-v green">${h.thread}</span></div>
+            <div class="m-cell"><span class="m-k">Ключ накидної гайки (S2)</span><span class="m-v yellow">${h.s2} mm</span></div>
+            <div class="m-cell"><span class="m-k">Серія тиску</span><span class="m-v sky">${h.series}</span></div>
+            <div class="m-cell"><span class="m-k">Труба EN 10305-4</span><span class="m-v">Ø ${fmt(h.od, 1)} mm</span></div>
+            <div class="m-cell full"><span class="m-k">Примітка по габаритах корпусу (L1 / l2)</span><span class="m-v sm">Точні монтажні довжини 24° трійників і переходів залежать від виробника (Parker EO / VOSS / ISO 8434-1).</span></div>
+          </div>`;
+      } else if (unsupported) {
+        card.innerHTML = `
+          <div class="data-hdr-block" style="border-bottom:none;padding-bottom:0">
+            <div class="data-hdr-row"><span class="data-hdr-k">Обраний розмір:</span><span class="data-hdr-v">${main.label} · <span class="od-hi">Ø ${fmt(D1, 2)} mm</span></span></div>
+            <div class="data-hdr-row"><span class="data-hdr-k">Статус:</span><span class="data-hdr-v" style="color:#fca5a5">${UNSUPPORTED_META[unsupported].title}</span></div>
+          </div>`;
+      } else if (isTee) {
+        card.innerHTML = `
+          <div class="data-hdr-block">
+            <div class="data-hdr-row"><span class="data-hdr-k">Магістраль:</span><span class="data-hdr-v">${main.label} · NPS ${main.nps} · <span class="od-hi">Ø ${fmt(D1, 2)} mm</span></span></div>
+            <div class="data-hdr-row"><span class="data-hdr-k">Відгалуження:</span><span class="data-hdr-v">${second.label} · NPS ${second.nps} · <span class="od-hi">Ø ${fmt(D2, 2)} mm</span></span></div>
+          </div>
+          <div class="metrics-grid">
+            <div class="m-cell"><span class="m-k">Основна труба (A / F)</span><span class="m-v yellow">${fmt(A, 2)} mm</span></div>
+            <div class="m-cell"><span class="m-k">Загальна довжина (L = 2A)</span><span class="m-v">${fmt(L, 2)} mm</span></div>
+            <div class="m-cell"><span class="m-k">Відгалуження (C / G)</span><span class="m-v sky">${fmt(C, 2)} mm</span></div>
+            <div class="m-cell"><span class="m-k">Повна висота (H = C + D₁/2)</span><span class="m-v sky">${fmt(teeH, 2)} mm</span></div>
+            <div class="m-cell"><span class="m-k">Виліт від стінки (C − D₁/2)</span><span class="m-v">${fmt(hOut, 2)} mm</span></div>
+            <div class="m-cell"><span class="m-k">Стандарт / Фаска</span><span class="m-v sm">${getStdLabel()} · 37,5°</span></div>
+          </div>`;
+      } else {
+        const isEcc = STATE.redType === "eccentric";
+        card.innerHTML = `
+          <div class="data-hdr-block">
+            <div class="data-hdr-row"><span class="data-hdr-k">Великий кінець:</span><span class="data-hdr-v">${main.label} · NPS ${main.nps} · <span class="od-hi">Ø ${fmt(D1, 2)} mm</span></span></div>
+            <div class="data-hdr-row"><span class="data-hdr-k">Малий кінець:</span><span class="data-hdr-v">${second.label} · NPS ${second.nps} · <span class="od-hi">Ø ${fmt(D2, 2)} mm</span></span></div>
+          </div>
+          <div class="metrics-grid">
+            <div class="m-cell"><span class="m-k">Довжина переходу (H)</span><span class="m-v yellow">${fmt(redH, 2)} mm</span></div>
+            <div class="m-cell"><span class="m-k">Зміщення осей (e)</span><span class="m-v sky">${isEcc ? `${fmt(ecc, 2)} mm` : "0,00 mm (співвісний)"}</span></div>
+            <div class="m-cell"><span class="m-k">Перепад діаметрів (ΔD)</span><span class="m-v">${fmt(deltaD, 2)} mm</span></div>
+            <div class="m-cell"><span class="m-k">Кут конуса (прибл.)</span><span class="m-v">${fmt(coneDeg, 1)}°</span></div>
+            <div class="m-cell"><span class="m-k">Стандарт / Фаска</span><span class="m-v sm">${getStdLabel()} · 37,5°</span></div>
+            <div class="m-cell"><span class="m-k">Монтаж (BOP / TOP)</span><span class="m-v sm">${isEcc ? "BOP низ / TOP насос" : "Співвісний (CL)"}</span></div>
+          </div>`;
+      }
+
+      renderAdvisor(data);
+    }
+
+    function renderAdvisor(data) {
+      const { main, second, unsupported } = data;
+      const tips = [];
+      const dns = [main.dn, second ? second.dn : null].filter(Boolean);
+
+      if (dns.includes(65) && !MAT_MAP[STATE.mat].stdLocked) {
+        tips.push({ cls: "crit", txt: "⛔ DN65 (2-1/2\"): розбіжність OD між EN (76,10 мм) та ASME (73,03 мм) = +3,07 мм! Не стикуються без переходу." });
+      }
+      if (dns.includes(125) && !MAT_MAP[STATE.mat].stdLocked) {
+        tips.push({ cls: "warn", txt: "⚠ DN125 (5\"): розбіжність OD між EN (139,70 мм) та ASME (141,30 мм) = −1,60 мм. Звіряйте стандарт перед прихваткою." });
+      }
+      if (STATE.cat === "reducers" && STATE.redType === "eccentric" && !unsupported) {
+        tips.push({ cls: "info", txt: "💧 Правило ексцентричного переходу: на всмоктуванні насоса плоска сторона ставиться ЗВЕРХУ (TOP) проти повітряних пробок; на трубних естакадах — ЗНИЗУ (BOP) для опори." });
+      }
+      if (STATE.std === "GOST" && !MAT_MAP[STATE.mat].stdLocked && !unsupported) {
+        tips.push({ cls: "warn", txt: "⚠ ГОСТ Ряд 1: зовнішні Ø 57 / 108 / 133 / 159 мм відрізняються від EN/ASME (60,3 / 114,3 / 139,7 / 168,3 мм)." });
+      }
+      if (STATE.mat === "HYD") {
+        tips.push({ cls: "info", txt: "🔧 Гідравліка: для зварних ліній високого тиску переходьте на трубну сітку Сталь/INOX (SCH 80 / SCH 160) із приварними фітингами." });
+      }
+      document.getElementById("advisor-box").innerHTML = tips.map(t => `<div class="adv-item ${t.cls}">${t.txt}</div>`).join("");
+    }
+
+    // =========================================================================
+    // 6. BOTTOM-SHEET БАЗИ (SHEET 1: D1, SHEET 2: D2)
+    // =========================================================================
+    function openDbModal(target) {
+      DB_UI.target = target;
+      DB_UI.search = "";
+      const inp = document.getElementById("db-search");
+      inp.value = "";
+      document.getElementById("db-search-clr").classList.add("hidden");
+      const isTee = STATE.cat === "tees";
+      document.getElementById("db-title").textContent = target === "main"
+        ? (isTee ? "База трійників — Магістраль D₁" : "База переходів — Великий кінець D₁")
+        : (isTee ? "База трійників — Відгалуження D₂" : "База переходів — Малий кінець D₂");
+      renderDbModal();
+      document.getElementById("db-modal").classList.add("open");
+    }
+
+    function renderDbModal() {
+      const isMain = DB_UI.target === "main";
+      const isTee = STATE.cat === "tees";
+      const mat = MAT_MAP[STATE.mat];
+      const stdRow = document.getElementById("bs-std-row");
+      const stdNote = document.getElementById("bs-std-locked-note");
+      const matRow = document.getElementById("bs-mat-row");
+
+      if (!isMain) {
+        stdRow.classList.add("hidden");
+        stdNote.classList.add("hidden");
+        matRow.classList.add("hidden");
+      } else {
+        matRow.classList.remove("hidden");
+        if (mat.stdLocked) {
+          stdRow.classList.add("hidden");
+          stdNote.classList.remove("hidden");
+          stdNote.innerHTML = `<span>Стандарт матеріалу</span><span style="color:${mat.color}">${mat.stdLocked}</span>`;
+        } else {
+          stdRow.classList.remove("hidden");
+          stdNote.classList.add("hidden");
+          document.querySelectorAll("#bs-std-row [data-bs-std]").forEach(b => b.classList.toggle("active", b.dataset.bsStd === STATE.std));
+        }
+        matRow.innerHTML = MATERIALS.map(m => `
+          <button class="mat-pill ${STATE.mat === m.id ? "active" : ""}" type="button" style="--pill-col:${m.color}" data-bs-mat="${m.id}">
+            <span class="mat-dot" style="background:${m.color}"></span><span>${m.name}</span>
+          </button>`).join("");
+        matRow.querySelectorAll("[data-bs-mat]").forEach(b => {
+          b.onclick = () => { STATE.mat = b.dataset.bsMat; renderDbModal(); updateUI(); };
+        });
+      }
+
+      const q = DB_UI.search.trim().toLowerCase().replace(",", ".");
+      const thead = document.getElementById("db-thead");
+      const tbody = document.getElementById("db-tbody");
+
+      if (isMain) {
+        const colDim = STATE.mat === "HYD" ? "Різьба / S2" : (isTee ? "A (mm)" : "H (mm)");
+        thead.innerHTML = `<tr><th>Розмір</th><th>NPS / Серія</th><th class="r">Ø (mm)</th><th class="r">${colDim}</th></tr>`;
+        const rows = getMainList().filter(item => {
+          if (!q) return true;
+          return `${item.label} ${item.nps} ${item.od.toFixed(2)} ${item.od.toFixed(1)}`.toLowerCase().includes(q);
+        });
+        tbody.innerHTML = rows.map(item => {
+          let badge = "";
+          if (item.dn === 65) badge = `<span class="trap-badge crit">≠EN/ASME</span>`;
+          else if (item.dn === 125) badge = `<span class="trap-badge warn">≠EN/ASME</span>`;
+          else if (item.dn && item.dn >= 700) badge = `<span class="trap-badge mainline">МАГІСТР.</span>`;
+          if (item.unsupported === "gost_tee_large" || item.unsupported === "gost_red_large") badge = `<span class="trap-badge warn">ОСТ/ТУ</span>`;
+          else if (item.unsupported === "copper") badge = `<span class="trap-badge crit">ПАЙКА</span>`;
+
+          const dimStr = item.hyd ? `${item.hyd.thread} · ${item.hyd.s2}` : (isTee ? (item.teeA || "—") : (item.redH || "—"));
+          return `<tr class="${item.id === STATE.mainId ? "selected" : ""}" style="--row-col:${mat.color}" data-id="${item.id}">
+            <td class="dn-col">${item.label}${badge}</td>
+            <td class="nps-col">${item.nps}</td>
+            <td class="od-col r">${fmt(item.od, 2)}</td>
+            <td class="dim-col r">${dimStr}</td>
+          </tr>`;
+        }).join("");
+
+        tbody.querySelectorAll("tr").forEach(tr => {
+          tr.onclick = () => {
+            STATE.mainId = tr.dataset.id;
+            document.getElementById("db-modal").classList.remove("open");
+            updateUI();
+          };
+        });
+      } else {
+        const data = getActiveData();
+        thead.innerHTML = isTee
+          ? `<tr><th>DN₂</th><th>NPS</th><th class="r">Ø₂ (mm)</th><th class="r">C (mm)</th></tr>`
+          : `<tr><th>DN₂</th><th>NPS</th><th class="r">Ø₂ (mm)</th><th class="r">H / e</th></tr>`;
+        const rows = data.secondList.filter(b => {
+          if (!q) return true;
+          return `${b.label} ${b.nps} ${b.od.toFixed(2)} ${b.od.toFixed(1)}`.toLowerCase().includes(q);
+        });
+        tbody.innerHTML = rows.map(b => {
+          const eVal = (data.D1 - b.od) * 0.5;
+          const dimStr = isTee ? `${b.C}` : `${b.H} / e=${fmt(eVal, 1)}`;
+          return `<tr class="${b.id === STATE.branchId ? "selected" : ""}" style="--row-col:${mat.color}" data-id="${b.id}">
+            <td class="dn-col">${b.label}</td>
+            <td class="nps-col">${b.nps}</td>
+            <td class="od-col r">${fmt(b.od, 2)}</td>
+            <td class="dim-col r">${dimStr}</td>
+          </tr>`;
+        }).join("");
+
+        tbody.querySelectorAll("tr").forEach(tr => {
+          tr.onclick = () => {
+            STATE.branchId = tr.dataset.id;
+            document.getElementById("db-modal").classList.remove("open");
+            updateUI();
+          };
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. ОБРОБНИКИ ПОДІЙ ТА ШВИДКІ ТЕСТИ
+    // =========================================================================
+    document.querySelectorAll("#cat-tabs [data-cat]").forEach(b => {
+      b.onclick = () => { STATE.cat = b.dataset.cat; updateUI(); };
+    });
+
+    document.getElementById("btn-open-main").onclick = () => openDbModal("main");
+    document.getElementById("btn-open-branch").onclick = () => openDbModal("branch");
+    document.getElementById("db-close").onclick = () => document.getElementById("db-modal").classList.remove("open");
+
+    document.querySelectorAll("#bs-std-row [data-bs-std]").forEach(b => {
+      b.onclick = () => { STATE.std = b.dataset.bsStd; renderDbModal(); updateUI(); };
+    });
+
+    const dbSearch = document.getElementById("db-search");
+    const dbClr = document.getElementById("db-search-clr");
+    dbSearch.addEventListener("input", () => {
+      DB_UI.search = dbSearch.value;
+      dbClr.classList.toggle("hidden", !DB_UI.search);
+      renderDbModal();
+    });
+    dbClr.onclick = () => {
+      dbSearch.value = ""; DB_UI.search = "";
+      dbClr.classList.add("hidden");
+      renderDbModal();
+    };
+
+    document.getElementById("btn-toggle-view").onclick = () => {
+      if (!VIEW3D.ok) return;
+      STATE.viewMode = STATE.viewMode === "3d" ? "2d" : "3d";
+      updateUI();
+    };
+
+    document.getElementById("btn-reset").onclick = () => {
+      STATE.cat = "tees"; STATE.teeType = "reducing"; STATE.redType = "concentric";
+      STATE.std = "EN"; STATE.mat = "STEEL"; STATE.mainId = "125"; STATE.branchId = "100"; STATE.viewMode = "3d";
+      updateUI();
+    };
+
+    document.getElementById("btn-help").onclick = () => document.getElementById("help-modal").classList.add("open");
+    document.getElementById("help-close").onclick = () => document.getElementById("help-modal").classList.remove("open");
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.onclick = () => {
+        const p = btn.dataset.preset;
+        if (p === "tee_red") {
+          STATE.cat = "tees"; STATE.teeType = "reducing"; STATE.std = "EN"; STATE.mat = "STEEL"; STATE.mainId = "125"; STATE.branchId = "100";
+        } else if (p === "tee_eq") {
+          STATE.cat = "tees"; STATE.teeType = "equal"; STATE.std = "EN"; STATE.mat = "STEEL"; STATE.mainId = "125";
+        } else if (p === "red_con") {
+          STATE.cat = "reducers"; STATE.redType = "concentric"; STATE.std = "EN"; STATE.mat = "STEEL"; STATE.mainId = "20"; STATE.branchId = "15";
+        } else if (p === "red_ecc") {
+          STATE.cat = "reducers"; STATE.redType = "eccentric"; STATE.std = "EN"; STATE.mat = "STEEL"; STATE.mainId = "150"; STATE.branchId = "100";
+        } else if (p === "hyd_16") {
+          STATE.cat = "tees"; STATE.teeType = "equal"; STATE.mat = "HYD"; STATE.mainId = "HY16S";
+        }
+        document.getElementById("help-modal").classList.remove("open");
+        updateUI();
+      };
+    });
+
+    ["db-modal", "help-modal"].forEach(id => {
+      document.getElementById(id).addEventListener("click", e => {
+        if (e.target.id === id) e.target.classList.remove("open");
+      });
+    });
+
+    window.addEventListener("resize", () => updateUI());
+
+    VIEW3D.init();
+    updateUI();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+  } else {
+    initApp();
+  }
+})();
+</script>
+</body>
+</html>

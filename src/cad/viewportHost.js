@@ -115,6 +115,35 @@ export function collectCloudPoints(group, extraPoints = [], stride = 4) {
 }
 
 /**
+ * Розумний вибір початкового ракурсу камери (smartOutward):
+ * оцінює розмах траси по X/Y/Z і повертає оптимальні (yaw, pitch),
+ * щоб 3D-вузол завжди був розгорнутий «обличчям» до майстра.
+ */
+export function smartOutwardView(points) {
+  if (!points || !points.length) return { yaw: 0.65, pitch: 0.42 };
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+    if (p.z < minZ) minZ = p.z;
+    if (p.z > maxZ) maxZ = p.z;
+  }
+  const dx = maxX - minX;
+  const dy = maxY - minY;
+  const dz = maxZ - minZ;
+  const flatZ = dz < Math.max(dx, dy) * 0.22;
+  if (flatZ) return { yaw: 0, pitch: 0.05 };
+  const yaw = dx >= dz ? 0.58 : -0.62;
+  const pitch = dy > Math.max(dx, dz) * 0.8 ? 0.32 : 0.46;
+  return { yaw, pitch };
+}
+
+/**
  * Єдиний спільний 3D CAD Host на весь додаток (EXACTLY ONE WebGLRenderer).
  * Забезпечує renderOnDemand, pixelRatio <= 2, SRGBColorSpace, спільні текстури сатину
  * та студійне середовище без перестворення WebGL-контексту між екранами.

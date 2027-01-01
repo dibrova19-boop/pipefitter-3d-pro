@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>PipeFitter 3D Pro — Порізка відводу (Еталон)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,800&family=JetBrains+Mono:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap');
+
+  :root {
+    --bg-main: #0c1421;
+    --bg-panel: #131e2c;
+    --bg-card: #111b29;
+    --border-panel: #25364d;
+    --inp-bg: linear-gradient(180deg, #e7edf4 0%, #cfd8e3 100%);
+    --inp-border: #9db0c7;
+    --inp-text: #0f172a;
+    --text-main: #f1f5f9;
+    --text-sub: #94a3b8;
+    --accent-blue: #2589e8;
+    --accent-sky: #60a5fa;
+    --accent-red: #f05a5b;
+    --accent-green: #38c172;
+    --accent-gold: #f5b041;
+    --accent-amber: #f59e0b;
+    --accent-cuni: #10b981;
+    --accent-inox: #6366f1;
+    --vp-halo: #131e2c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 520px;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    gap: 8px;
+  }
+
+  /* ── 1. МІНІМАЛЬНА ШАПКА (БЕЗ mm/in ТА СТАНДАРТІВ — ВОНИ В БАЗІ ТРУБ) ── */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+  .top-title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: 0.2px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .round-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    border: 1.5px solid #354965;
+    background: linear-gradient(180deg, #1d2b40 0%, #111a28 100%);
+    color: #e2e8f0;
+    font-size: 19px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+  }
+  .round-btn:active { transform: scale(0.94); border-color: var(--accent-sky); }
+
+  /* ── 2. ВЕРХНЯ КАРТКА ВВОДУ (БЕЗ ОКРЕМОЇ КНОПКИ 2D/3D/5D) ── */
+  .ctrl-card {
+    background: var(--bg-panel);
+    border: 1.5px solid var(--border-panel);
+    border-radius: 14px;
+    padding: 9px 11px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.24);
+  }
+
+  .fld-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: #cbd5e1;
+    padding-left: 2px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fld-lbl span.sub-std {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--accent-sky);
+  }
+
+  /* Єдина кнопка вибору труби + радіуса відводу (відкриває інтерактивну базу) */
+  .pipe-select-btn {
+    width: 100%;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--inp-bg);
+    border: 1.5px solid var(--inp-border);
+    color: var(--inp-text);
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.78), 0 2px 6px rgba(0, 0, 0, 0.30);
+  }
+  .pipe-select-btn:active { transform: scale(0.985); border-color: var(--accent-sky); }
+
+  .pipe-main-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .pipe-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .pipe-size-txt {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  .pipe-od-txt {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .pipe-right-info {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .rad-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    background: linear-gradient(180deg, #257be8 0%, #0d5ec9 100%);
+    padding: 3px 8px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .pipe-chev {
+    font-size: 16px;
+    font-weight: 800;
+    color: #334155;
+    line-height: 1;
+  }
+
+  /* Ряд кута відводу + повзунок */
+  .angle-hdr {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .angle-edge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+  .angle-center-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 21px;
+    font-weight: 800;
+    color: #4aa3ff;
+    padding: 0 10px;
+    line-height: 1;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .angle-center-btn:active { background: rgba(74, 163, 255, 0.14); }
+
+  .slider-track-wrap {
+    position: relative;
+    height: 28px;
+    display: flex;
+    align-items: center;
+  }
+  /* Засічки на 22.5° / 45° / 67.5° як на 1000049401.jpg */
+  .slider-ticks {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .slider-ticks span {
+    width: 1.5px;
+    height: 8px;
+    background: rgba(100, 116, 139, 0.55);
+    border-radius: 1px;
+  }
+  .slider-ticks span.edge { opacity: 0; }
+
+  .elbow-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 13px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #dde5ee 0%, #f1f5f9 55%, #cbd5e1 100%);
+    border: 1px solid #94a3b8;
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.32);
+    outline: none;
+    position: relative;
+    z-index: 3;
+    background-color: transparent;
+  }
+  .elbow-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 52%, #1e40af 100%);
+    border: 2px solid #93c5fd;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    cursor: pointer;
+  }
+  .elbow-slider::-moz-range-thumb {
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 52%, #1e40af 100%);
+    border: 2px solid #93c5fd;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+
+  /* ── 3. ГОЛОВНА ПАНЕЛЬ РЕЗУЛЬТАТІВ ТА 3D / 2D КРЕСЛЕННЯ ── */
+  .vp-panel {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 60%, #1b283b 0%, #131e2c 62%, #0e1623 100%);
+    border: 1.5px solid var(--border-panel);
+    overflow: hidden;
+    touch-action: manipulation;
+    box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Верхня легенда з кольоровими крапками та кнопкою перемикання 3D/2D */
+  .vp-legend-bar {
+    position: relative;
+    z-index: 12;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 10px 12px 2px;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+  .legend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .leg-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .mode-2d .legend-list .legend-item.c-arc {
+    color: #93c5fd !important;
+  }
+
+  .toggle-mode-btn {
+    pointer-events: auto;
+    width: 44px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid #354965;
+    background: linear-gradient(180deg, #213147 0%, #152130 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+  }
+  .toggle-mode-btn:active { transform: scale(0.93); }
+  .toggle-mode-btn.is-2d {
+    border-color: #cbd5e1;
+    background: linear-gradient(180deg, #1b283a 0%, #0f1826 100%);
+    box-shadow: 0 0 0 1px rgba(203, 213, 225, 0.35), 0 3px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  .vp-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  #vp-canvas,
+  #vp-svg-3d,
+  #vp-svg-2d {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #vp-svg-3d { pointer-events: none; z-index: 6; }
+  #vp-svg-2d { z-index: 7; background: transparent; }
+  .hidden { display: none !important; }
+
+  .dim-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    paint-order: stroke;
+    stroke: var(--vp-halo);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+    font-variant-numeric: tabular-nums;
+  }
+  .arc-val-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    paint-order: stroke;
+    stroke: rgba(10, 16, 26, 0.94);
+    stroke-width: 3.4px;
+    stroke-linejoin: round;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vp-warn {
+    position: absolute;
+    top: 4px;
+    left: 10px;
+    right: 10px;
+    z-index: 15;
+    background: rgba(185, 28, 28, 0.94);
+    border: 1px solid #f87171;
+    color: #ffffff;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    display: none;
+    pointer-events: none;
+  }
+  .vp-warn.show { display: block; }
+
+  .vp-hint {
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: rgba(148, 163, 184, 0.48);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* ── 4. МОДАЛЬНЕ ВІКНО: ІНТЕРАКТИВНА БАЗА ТРУБ ТА ВІДВОДІВ (1000049403.jpg) ── */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(5, 9, 17, 0.78);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-bg.center { align-items: center; padding: 14px; }
+
+  .db-sheet {
+    width: 100%;
+    max-width: 520px;
+    height: 88dvh;
+    max-height: 88vh;
+    background: #0a101d;
+    border-top: 2px solid #f59e0b;
+    border-radius: 18px 18px 0 0;
+    padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  .db-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .db-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #f59e0b;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .db-title::before {
+    content: "";
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background: #f59e0b;
+  }
+
+  /* Компактні перемикачі mm/in та EN/ASME/ГОСТ всередині бази */
+  .db-std-row {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .seg-pill-wrap {
+    display: flex;
+    background: #131c2e;
+    border: 1px solid #26354d;
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-pill-wrap.grow { flex: 1; }
+  .seg-sm {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-sm.active {
+    background: #2589e8;
+    color: #ffffff;
+  }
+
+  /* Вкладки радіусу всередині таблиці: 3D (1.5D) | 2D (1.0D) | 5D (2.5D) | Вручну */
+  .db-rad-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 0.95fr;
+    gap: 4px;
+    background: #111929;
+    border: 1px solid #24334a;
+    border-radius: 10px;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+  .rad-tab {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 8px 3px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .rad-tab.active {
+    background: #f59e0b;
+    color: #0b1120;
+    font-weight: 900;
+  }
+
+  /* Рядок пошуку */
+  .db-search-row {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .db-search-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .db-search-ico {
+    position: absolute;
+    left: 10px;
+    font-size: 13px;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  .db-search-inp {
+    width: 100%;
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid #2f425c;
+    background: #070b14;
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 10px 0 32px;
+    outline: none;
+  }
+  .db-search-inp:focus { border-color: #2589e8; }
+  .db-clear-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid #2f425c;
+    background: #131c2e;
+    color: #cbd5e1;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Фільтри матеріалів з кольоровими крапками */
+  .db-mat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .mat-pill {
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #28384f;
+    background: #101827;
+    color: #cbd5e1;
+    font-size: 9.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mat-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .mat-pill.active.m-all { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
+  .mat-pill.active.m-carbon { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
+  .mat-pill.active.m-ss { background: #6366f1; color: #ffffff; border-color: #818cf8; }
+  .mat-pill.active.m-cu { background: #10b981; color: #0f172a; border-color: #34d399; }
+
+  /* Таблиця бази труб */
+  .db-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 1px solid #1f2d42;
+    background: #0d1422;
+    overscroll-behavior-y: contain;
+  }
+  .db-thead {
+    display: grid;
+    grid-template-columns: 0.78fr 1.4fr 0.85fr 0.92fr;
+    padding: 9px 10px;
+    background: #152035;
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #f59e0b;
+    text-transform: uppercase;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-bottom: 1px solid #263750;
+  }
+  .db-row {
+    display: grid;
+    grid-template-columns: 0.78fr 1.4fr 0.85fr 0.92fr;
+    align-items: center;
+    padding: 10px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .db-row.carbon { border-left: 4px solid var(--accent-amber); }
+  .db-row.ss { border-left: 4px solid var(--accent-inox); }
+  .db-row.cu { border-left: 4px solid var(--accent-cuni); }
+  .db-row:active { background: rgba(37, 137, 232, 0.25); }
+  .db-row.selected { background: rgba(37, 137, 232, 0.18); }
+
+  .db-dn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+  }
+  .db-std-txt {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .db-od {
+    font-weight: 800;
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+  .db-val-pill {
+    background: #1b273b;
+    border: 1px solid #2b3e5a;
+    color: #f8fafc;
+    font-weight: 800;
+    font-size: 11.5px;
+    text-align: center;
+    padding: 5px 4px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Форма ручного вводу в базі */
+  .manual-box {
+    padding: 12px;
+    background: #111b2b;
+    border: 1px solid #2a3c57;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .manual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .m-inp-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .m-inp-wrap label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+  .m-inp {
+    height: 40px;
+    border-radius: 9px;
+    border: 1.5px solid #354965;
+    background: #070b14;
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 0 10px;
+    outline: none;
+    width: 100%;
+  }
+  .m-inp:focus { border-color: #2589e8; }
+  .btn-pri {
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #3898f5 0%, #1976d2 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(25, 118, 210, 0.35);
+    padding: 0 20px;
+  }
+  .btn-pri:active { transform: scale(0.97); }
+
+  /* ── 5. МОДАЛЬНЕ ВІКНО «ДОВІДКА» (1000049405.jpg + 1000049407.jpg) ── */
+  .help-dialog {
+    width: 100%;
+    max-width: 440px;
+    max-height: 86vh;
+    background: #141e2e;
+    border: 1.5px solid #2b3c56;
+    border-radius: 18px;
+    padding: 18px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  }
+  .help-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .help-scroll {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 4px;
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: #e2e8f0;
+  }
+  .help-sec-hdr {
+    font-size: 13px;
+    font-weight: 900;
+    color: #f8fafc;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+  }
+  .help-item b.amber { color: #f5b041; }
+  .help-formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #4aa3ff;
+    display: block;
+    margin-top: 2px;
+  }
+  .help-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 4px;
+  }
+
+  /* ── 6. МІНІ-МОДАЛКА ТОЧНОГО КУТА ── */
+  .ang-dialog {
+    width: 100%;
+    max-width: 310px;
+    background: #141e2e;
+    border: 1.5px solid #354965;
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  }
+  .quick-angs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .qa-btn {
+    height: 32px;
+    border-radius: 7px;
+    border: 1px solid #354965;
+    background: #1b283b;
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .qa-btn:active { background: #2589e8; color: #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 1. МІНІМАЛЬНА ШАПКА -->
+  <div class="top-bar">
+    <button class="round-btn" id="btn-back" title="Скинути вид">‹</button>
+    <div class="top-title">Порізка відводу</div>
+    <div class="top-actions">
+      <button class="round-btn" id="btn-help" title="Довідка" style="font-size:16px">?</button>
+    </div>
+  </div>
+
+  <!-- 2. ПАНЕЛЬ ВВОДУ (БЕЗ ОКРЕМОЇ КНОПКИ 2D/3D/5D) -->
+  <div class="ctrl-card">
+    <div>
+      <div class="fld-lbl">
+        <span>Розмір труби</span>
+        <span class="sub-std" id="lbl-std-info">EN 10253 · 3D</span>
+      </div>
+      <button class="pipe-select-btn" id="btn-open-db">
+        <div class="pipe-main-info">
+          <span class="pipe-dot" id="sel-dot" style="background:#f59e0b"></span>
+          <span class="pipe-size-txt" id="sel-dn">DN15</span>
+          <span class="pipe-od-txt" id="sel-od">Ø21,30 mm</span>
+        </div>
+        <div class="pipe-right-info">
+          <span class="rad-pill" id="sel-rad">3D</span>
+          <span class="pipe-chev">⌄</span>
+        </div>
+      </button>
+    </div>
+
+    <div>
+      <div class="fld-lbl" style="margin-bottom:2px">
+        <span>Кут відводу</span>
+      </div>
+      <div class="angle-hdr">
+        <span class="angle-edge">0°</span>
+        <button class="angle-center-btn" id="btn-edit-ang" title="Ввести точний кут">63°</button>
+        <span class="angle-edge">90°</span>
+      </div>
+      <div class="slider-track-wrap">
+        <div class="slider-ticks">
+          <span class="edge"></span><span></span><span></span><span></span><span class="edge"></span>
+        </div>
+        <input class="elbow-slider" id="ang-slider" type="range" min="0" max="90" step="0.5" value="63" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ПАНЕЛЬ РЕЗУЛЬТАТІВ ТА 3D / 2D КРЕСЛЕННЯ -->
+  <div class="vp-panel" id="vp-panel">
+    <div class="vp-legend-bar">
+      <div class="legend-list" id="legend-list"></div>
+      <button class="toggle-mode-btn" id="btn-toggle-view" title="Перемкнути 3D / 2D креслення" aria-label="Перемкнути 3D або 2D">
+        <!-- Іконка 3 кольорових дуг (веселка) за зразком 1000049401.jpg -->
+        <svg viewBox="0 0 28 22" width="24" height="19" fill="none" stroke-linecap="round">
+          <path d="M3,19 A18,18 0 0,1 21,3" stroke="#f05a5b" stroke-width="2.4"/>
+          <path d="M8.5,19 A13,13 0 0,1 21,8.2" stroke="#38c172" stroke-width="2.2"/>
+          <path d="M14,19 A7.5,7.5 0 0,1 21,13.5" stroke="#60a5fa" stroke-width="2.1"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="vp-stage" id="vp-stage">
+      <canvas id="vp-canvas"></canvas>
+      <svg id="vp-svg-3d"></svg>
+      <svg id="vp-svg-2d" class="hidden"></svg>
+      <div class="vp-warn" id="vp-warn"></div>
+      <div class="vp-hint" id="vp-hint"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. ІНТЕРАКТИВНА БАЗА ТРУБ ТА ВІДВОДІВ -->
+<div class="modal-bg" id="db-modal">
+  <div class="db-sheet">
+    <div class="db-hdr">
+      <div class="db-title">Європейська та світова база (DN 10 – DN 1200)</div>
+      <button class="round-btn" id="db-close" style="width:32px;height:32px;font-size:15px">✕</button>
+    </div>
+
+    <div class="db-std-row">
+      <div class="seg-pill-wrap">
+        <button class="seg-sm" data-unit="mm">mm</button>
+        <button class="seg-sm" data-unit="in">дюйм</button>
+      </div>
+      <div class="seg-pill-wrap grow">
+        <button class="seg-sm" data-std="GOST">ГОСТ</button>
+        <button class="seg-sm" data-std="EN">EN</button>
+        <button class="seg-sm" data-std="ASME">ASME</button>
+      </div>
+    </div>
+
+    <div class="db-rad-tabs">
+      <button class="rad-tab" data-rad="3D">3D (1.5D)</button>
+      <button class="rad-tab" data-rad="2D">2D (1.0D)</button>
+      <button class="rad-tab" data-rad="5D">5D (2.5D)</button>
+      <button class="rad-tab" data-rad="MANUAL">✏️ Вручну</button>
+    </div>
+
+    <div id="db-list-section" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0">
+      <div class="db-search-row">
+        <div class="db-search-wrap">
+          <span class="db-search-ico">🔍</span>
+          <input class="db-search-inp" id="db-search" type="text" placeholder="Пошук DN, Ø або дюйм..." />
+        </div>
+        <button class="db-clear-btn" id="db-search-clr" title="Очистити">×</button>
+      </div>
+
+      <div class="db-mat-row">
+        <button class="mat-pill m-all active" data-mat="all">ВСІ ТРУБИ</button>
+        <button class="mat-pill m-carbon" data-mat="carbon"><span class="dot" style="background:#f59e0b"></span>СТАЛЬ</button>
+        <button class="mat-pill m-ss" data-mat="ss"><span class="dot" style="background:#6366f1"></span>INOX</button>
+        <button class="mat-pill m-cu" data-mat="cu"><span class="dot" style="background:#10b981"></span>CUNI</button>
+      </div>
+
+      <div class="db-table-wrap">
+        <div class="db-thead">
+          <span>DN</span>
+          <span>Стандарт / Тип</span>
+          <span>Зовн. Ø</span>
+          <span style="text-align:center" id="db-r-col">Радіус R</span>
+        </div>
+        <div id="db-rows"></div>
+      </div>
+    </div>
+
+    <div id="db-manual-section" class="manual-box hidden">
+      <div style="font-size:12px;font-weight:800;color:#f59e0b">Ручний ввід Ø та R (mm)</div>
+      <div class="manual-grid">
+        <div class="m-inp-wrap">
+          <label for="man-od">Зовнішній діаметр D</label>
+          <input class="m-inp" id="man-od" type="text" inputmode="decimal" value="114.3" />
+        </div>
+        <div class="m-inp-wrap">
+          <label for="man-r">Радіус відводу R</label>
+          <input class="m-inp" id="man-r" type="text" inputmode="decimal" value="152" />
+        </div>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;line-height:1.4">
+        Умова коректного розрахунку: <b>R &gt; D / 2</b> (щоб внутрішня дуга не пішла в мінус).
+      </div>
+      <button class="btn-pri" id="man-apply">Застосувати</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5. ДОВІДКА (?, 1000049405.jpg + 1000049407.jpg) -->
+<div class="modal-bg center" id="help-modal">
+  <div class="help-dialog">
+    <div class="help-title">Довідка</div>
+    <div class="help-scroll">
+      <div>Відвід ріжеться на заданий кут: інструмент дає три дуги для розмітки на відводі.</div>
+
+      <div>
+        <div class="help-sec-hdr">ВВОДИТЬСЯ</div>
+        <div class="help-item"><b class="amber">Розмір труби</b> — DN із таблиці (з вибором радіусу 2D / 3D / 5D і стандарту EN / ASME / ГОСТ), або Ø та R вручну.</div>
+        <div class="help-item" style="margin-top:6px"><b class="amber">Кут</b> — на який ріжеться відвід, 0–90°.</div>
+      </div>
+
+      <div>
+        <div class="help-sec-hdr">РОЗРАХОВУЄТЬСЯ</div>
+        <div class="help-item"><b>R</b> — радіус відводу, з таблиці стандарту або вручну.</div>
+        <div class="help-item" style="margin-top:8px">
+          Зовнішня дуга — по зовнішній стороні відводу:
+          <span class="help-formula">Lзовн = α × (R + D / 2)</span>
+        </div>
+        <div class="help-item" style="margin-top:8px">
+          Середня дуга — по осі відводу:
+          <span class="help-formula">Lсер = α × R</span>
+        </div>
+        <div class="help-item" style="margin-top:8px">
+          Внутрішня дуга — по внутрішній стороні відводу:
+          <span class="help-formula">Lвн = α × (R − D / 2)</span>
+        </div>
+        <div class="help-item" style="margin-top:8px">
+          Виліт A — від торця до точки перетину дотичних:
+          <span class="help-formula">A = R × tan(α / 2)</span>
+        </div>
+        <div class="help-item" style="margin-top:8px;color:#cbd5e1">
+          α в радіанах (α° × π / 180). Умова: <b>R &gt; D / 2</b>.
+        </div>
+      </div>
+
+      <div>
+        <div class="help-sec-hdr">ТИПИ ЗА ASME</div>
+        <div><b>NPS</b> — умовний розмір у дюймах</div>
+        <div><b>1D</b> — малий радіус, R ≈ 1 × NPS</div>
+        <div><b>1.5D</b> — великий радіус, R ≈ 1.5 × NPS</div>
+        <div><b>2D, 3D, 5D</b> — гнута труба, R = 2 / 3 / 5 × NPS</div>
+      </div>
+
+      <div>
+        <div class="help-sec-hdr">ТИПИ ЗА EN 10253</div>
+        <div>Радіуси — з таблиці стандарту.</div>
+        <div><b>2D</b> — малий радіус (SR)</div>
+        <div><b>3D</b> — великий радіус (LR)</div>
+        <div><b>5D</b> — гнута труба</div>
+      </div>
+    </div>
+    <div class="help-foot">
+      <button class="btn-pri" id="help-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- 6. МОДАЛКА ТОЧНОГО ВВОДУ КУТА -->
+<div class="modal-bg center" id="ang-modal">
+  <div class="ang-dialog">
+    <div style="font-size:14px;font-weight:800;color:#f8fafc">Точний кут відводу (0–90°)</div>
+    <input class="m-inp" id="ang-direct-inp" type="text" inputmode="decimal" />
+    <div class="quick-angs">
+      <button class="qa-btn" data-qa="15">15°</button>
+      <button class="qa-btn" data-qa="22.5">22,5°</button>
+      <button class="qa-btn" data-qa="30">30°</button>
+      <button class="qa-btn" data-qa="45">45°</button>
+      <button class="qa-btn" data-qa="60">60°</button>
+      <button class="qa-btn" data-qa="63">63°</button>
+      <button class="qa-btn" data-qa="75">75°</button>
+      <button class="qa-btn" data-qa="90">90°</button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:2px">
+      <button class="db-clear-btn" id="ang-cancel" style="width:auto;padding:0 14px;font-size:12px">Скасувати</button>
+      <button class="btn-pri" id="ang-apply" style="height:36px">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+
+const D2R = Math.PI / 180;
+const R2D = 180 / Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const parseNum = v => {
+  const n = parseFloat(String(v).replace(",", "."));
+  return Number.isFinite(n) ? n : NaN;
+};
+
+// =========================================================================
+// 1. БАЗА ТРУБ І ВІДВОДІВ (EN 10253 / ASME B16.9 / ГОСТ · СТАЛЬ / INOX / CUNI)
+// =========================================================================
+const MAT_COLORS = {
+  carbon: "#f59e0b",
+  ss: "#6366f1",
+  cu: "#10b981"
+};
+
+const ELBOW_DB = [
+  // ── EN 10253-2 (Сталь — вуглецева, Серія 1) ──
+  { std:"EN", mat:"carbon", dn:10,   nps:'3/8"',   label:'3/8" EN 10253',      od:17.2,   wall:2.3,  r2d:18,   r3d:25,   r5d:45 },
+  { std:"EN", mat:"carbon", dn:15,   nps:'1/2"',   label:'1/2" EN 10253',      od:21.3,   wall:2.6,  r2d:22,   r3d:28,   r5d:42.5 },
+  { std:"EN", mat:"carbon", dn:20,   nps:'3/4"',   label:'3/4" EN 10253',      od:26.9,   wall:2.6,  r2d:25,   r3d:29,   r5d:57.5 },
+  { std:"EN", mat:"carbon", dn:25,   nps:'1"',     label:'1" EN 10253',        od:33.7,   wall:3.2,  r2d:25,   r3d:38,   r5d:72.5 },
+  { std:"EN", mat:"carbon", dn:32,   nps:'1 1/4"', label:'1 1/4" EN 10253',    od:42.4,   wall:3.2,  r2d:32,   r3d:48,   r5d:92.5 },
+  { std:"EN", mat:"carbon", dn:40,   nps:'1 1/2"', label:'1 1/2" EN 10253',    od:48.3,   wall:3.6,  r2d:38,   r3d:57,   r5d:107.5 },
+  { std:"EN", mat:"carbon", dn:50,   nps:'2"',     label:'2" EN 10253',        od:60.3,   wall:3.6,  r2d:51,   r3d:76,   r5d:135 },
+  { std:"EN", mat:"carbon", dn:65,   nps:'2 1/2"', label:'2 1/2" EN 10253',    od:76.1,   wall:3.6,  r2d:63,   r3d:95,   r5d:175 },
+  { std:"EN", mat:"carbon", dn:80,   nps:'3"',     label:'3" EN 10253',        od:88.9,   wall:4.0,  r2d:76,   r3d:114,  r5d:205 },
+  { std:"EN", mat:"carbon", dn:100,  nps:'4"',     label:'4" EN 10253',        od:114.3,  wall:4.5,  r2d:102,  r3d:152,  r5d:270 },
+  { std:"EN", mat:"carbon", dn:125,  nps:'5"',     label:'5" EN 10253',        od:139.7,  wall:5.0,  r2d:127,  r3d:190,  r5d:330 },
+  { std:"EN", mat:"carbon", dn:150,  nps:'6"',     label:'6" EN 10253',        od:168.3,  wall:5.6,  r2d:152,  r3d:229,  r5d:390 },
+  { std:"EN", mat:"carbon", dn:200,  nps:'8"',     label:'8" EN 10253',        od:219.1,  wall:6.3,  r2d:203,  r3d:305,  r5d:510 },
+  { std:"EN", mat:"carbon", dn:250,  nps:'10"',    label:'10" EN 10253',       od:273.0,  wall:6.3,  r2d:254,  r3d:381,  r5d:650 },
+  { std:"EN", mat:"carbon", dn:300,  nps:'12"',    label:'12" EN 10253',       od:323.9,  wall:7.1,  r2d:305,  r3d:457,  r5d:775 },
+  { std:"EN", mat:"carbon", dn:350,  nps:'14"',    label:'14" EN 10253',       od:355.6,  wall:8.0,  r2d:356,  r3d:533,  r5d:890 },
+  { std:"EN", mat:"carbon", dn:400,  nps:'16"',    label:'16" EN 10253',       od:406.4,  wall:8.8,  r2d:406,  r3d:610,  r5d:1016 },
+  { std:"EN", mat:"carbon", dn:450,  nps:'18"',    label:'18" EN 10253',       od:457.0,  wall:10.0, r2d:457,  r3d:686,  r5d:1143 },
+  { std:"EN", mat:"carbon", dn:500,  nps:'20"',    label:'20" EN 10253',       od:508.0,  wall:11.0, r2d:508,  r3d:762,  r5d:1270 },
+  { std:"EN", mat:"carbon", dn:600,  nps:'24"',    label:'24" EN 10253',       od:610.0,  wall:12.5, r2d:610,  r3d:914,  r5d:1524 },
+  { std:"EN", mat:"carbon", dn:700,  nps:'28"',    label:'28" EN 10253',       od:711.0,  wall:14.2, r2d:711,  r3d:1067, r5d:1778 },
+  { std:"EN", mat:"carbon", dn:800,  nps:'32"',    label:'32" EN 10253',       od:813.0,  wall:16.0, r2d:813,  r3d:1219, r5d:2032 },
+  { std:"EN", mat:"carbon", dn:900,  nps:'36"',    label:'36" EN 10253',       od:914.0,  wall:17.5, r2d:914,  r3d:1372, r5d:2286 },
+  { std:"EN", mat:"carbon", dn:1000, nps:'40"',    label:'40" EN 10253',       od:1016.0, wall:20.0, r2d:1016, r3d:1524, r5d:2540 },
+  { std:"EN", mat:"carbon", dn:1200, nps:'48"',    label:'48" EN 10253',       od:1219.0, wall:22.2, r2d:1219, r3d:1829, r5d:3048 },
+
+  // ── EN INOX (DIN 11850 / EN 10357 / EN 10253-4 316L) ──
+  { std:"EN", mat:"ss",     dn:10,   nps:'DN10',   label:'DIN 11850 R1',       od:12.0,   wall:1.5,  r2d:18,   r3d:26,   r5d:35 },
+  { std:"EN", mat:"ss",     dn:10,   nps:'DN10',   label:'EN 10357-A Харч.',   od:13.0,   wall:1.5,  r2d:18,   r3d:26,   r5d:35 },
+  { std:"EN", mat:"ss",     dn:15,   nps:'DN15',   label:'DIN 11850 R1',       od:18.0,   wall:1.5,  r2d:22,   r3d:35,   r5d:50 },
+  { std:"EN", mat:"ss",     dn:15,   nps:'DN15',   label:'EN 10357-A Харч.',   od:19.0,   wall:1.5,  r2d:22,   r3d:35,   r5d:50 },
+  { std:"EN", mat:"ss",     dn:25,   nps:'1" SS',  label:'EN 10253-4 316L',    od:33.7,   wall:2.0,  r2d:25,   r3d:38,   r5d:72.5 },
+  { std:"EN", mat:"ss",     dn:40,   nps:'1.5" SS',label:'EN 10253-4 316L',    od:48.3,   wall:2.0,  r2d:38,   r3d:57,   r5d:107.5 },
+  { std:"EN", mat:"ss",     dn:50,   nps:'2" SS',  label:'EN 10253-4 316L',    od:60.3,   wall:2.0,  r2d:51,   r3d:76,   r5d:135 },
+  { std:"EN", mat:"ss",     dn:65,   nps:'2.5" SS',label:'EN 10253-4 316L',    od:76.1,   wall:2.0,  r2d:63,   r3d:95,   r5d:175 },
+  { std:"EN", mat:"ss",     dn:80,   nps:'3" SS',  label:'EN 10253-4 316L',    od:88.9,   wall:2.0,  r2d:76,   r3d:114,  r5d:205 },
+  { std:"EN", mat:"ss",     dn:100,  nps:'4" SS',  label:'EN 10253-4 316L',    od:114.3,  wall:2.6,  r2d:102,  r3d:152,  r5d:270 },
+  { std:"EN", mat:"ss",     dn:150,  nps:'6" SS',  label:'EN 10253-4 316L',    od:168.3,  wall:3.0,  r2d:152,  r3d:229,  r5d:390 },
+  { std:"EN", mat:"ss",     dn:200,  nps:'8" SS',  label:'EN 10253-4 316L',    od:219.1,  wall:3.0,  r2d:203,  r3d:305,  r5d:510 },
+
+  // ── EN CuNiFer / Мідь (DIN 86019 / EN 1057 — суднобудування) ──
+  { std:"EN", mat:"cu",     dn:10,   nps:'Ø12',    label:'EN 1057 Мідь',       od:12.0,   wall:1.0,  r2d:14,   r3d:18,   r5d:30 },
+  { std:"EN", mat:"cu",     dn:12,   nps:'Ø15',    label:'EN 1057 Мідь',       od:15.0,   wall:1.0,  r2d:16,   r3d:20,   r5d:38 },
+  { std:"EN", mat:"cu",     dn:12,   nps:'Ø16',    label:'DIN 86019 CuNi',     od:16.0,   wall:1.5,  r2d:16,   r3d:22,   r5d:40 },
+  { std:"EN", mat:"cu",     dn:15,   nps:'Ø20',    label:'DIN 86019 CuNi',     od:20.0,   wall:1.5,  r2d:20,   r3d:25,   r5d:50 },
+  { std:"EN", mat:"cu",     dn:25,   nps:'Ø30',    label:'DIN 86019 CuNi',     od:30.0,   wall:1.5,  r2d:30,   r3d:45,   r5d:75 },
+  { std:"EN", mat:"cu",     dn:32,   nps:'Ø38',    label:'DIN 86019 CuNi',     od:38.0,   wall:1.5,  r2d:38,   r3d:57,   r5d:95 },
+  { std:"EN", mat:"cu",     dn:50,   nps:'Ø57',    label:'DIN 86019 CuNi',     od:57.0,   wall:2.0,  r2d:57,   r3d:85.5, r5d:142.5 },
+  { std:"EN", mat:"cu",     dn:65,   nps:'Ø76',    label:'DIN 86019 CuNi',     od:76.1,   wall:2.0,  r2d:76,   r3d:114,  r5d:190 },
+  { std:"EN", mat:"cu",     dn:80,   nps:'Ø89',    label:'DIN 86019 CuNi',     od:88.9,   wall:2.5,  r2d:89,   r3d:133,  r5d:222 },
+  { std:"EN", mat:"cu",     dn:100,  nps:'Ø108',   label:'DIN 86019 CuNi',     od:108.0,  wall:2.5,  r2d:108,  r3d:162,  r5d:270 },
+  { std:"EN", mat:"cu",     dn:150,  nps:'Ø159',   label:'DIN 86019 CuNi',     od:159.0,  wall:3.0,  r2d:159,  r3d:238.5,r5d:397.5 },
+
+  // ── ASME B16.9 (SR = 1.0D / LR = 1.5D / 2.5D) ──
+  { std:"ASME", mat:"carbon", dn:15,  nps:'1/2"',   label:'ASME B16.9 Sch40',   od:21.34,  wall:2.77, r2d:25.4, r3d:38.1, r5d:63.5 },
+  { std:"ASME", mat:"carbon", dn:20,  nps:'3/4"',   label:'ASME B16.9 Sch40',   od:26.67,  wall:2.87, r2d:25.4, r3d:38.1, r5d:76.2 },
+  { std:"ASME", mat:"carbon", dn:25,  nps:'1"',     label:'ASME B16.9 Sch40',   od:33.40,  wall:3.38, r2d:25.4, r3d:38.1, r5d:76.2 },
+  { std:"ASME", mat:"carbon", dn:32,  nps:'1 1/4"', label:'ASME B16.9 Sch40',   od:42.16,  wall:3.56, r2d:31.8, r3d:47.6, r5d:95.3 },
+  { std:"ASME", mat:"carbon", dn:40,  nps:'1 1/2"', label:'ASME B16.9 Sch40',   od:48.26,  wall:3.68, r2d:38.1, r3d:57.2, r5d:114.3 },
+  { std:"ASME", mat:"carbon", dn:50,  nps:'2"',     label:'ASME B16.9 Sch40',   od:60.33,  wall:3.91, r2d:50.8, r3d:76.2, r5d:152.4 },
+  { std:"ASME", mat:"carbon", dn:65,  nps:'2 1/2"', label:'ASME B16.9 Sch40',   od:73.03,  wall:5.16, r2d:63.5, r3d:95.3, r5d:190.5 },
+  { std:"ASME", mat:"carbon", dn:80,  nps:'3"',     label:'ASME B16.9 Sch40',   od:88.90,  wall:5.49, r2d:76.2, r3d:114.3,r5d:228.6 },
+  { std:"ASME", mat:"carbon", dn:100, nps:'4"',     label:'ASME B16.9 Sch40',   od:114.30, wall:6.02, r2d:101.6,r3d:152.4,r5d:304.8 },
+  { std:"ASME", mat:"carbon", dn:125, nps:'5"',     label:'ASME B16.9 Sch40',   od:141.30, wall:6.55, r2d:127.0,r3d:190.5,r5d:381.0 },
+  { std:"ASME", mat:"carbon", dn:150, nps:'6"',     label:'ASME B16.9 Sch40',   od:168.28, wall:7.11, r2d:152.4,r3d:228.6,r5d:457.2 },
+  { std:"ASME", mat:"carbon", dn:200, nps:'8"',     label:'ASME B16.9 Sch40',   od:219.08, wall:8.18, r2d:203.2,r3d:304.8,r5d:609.6 },
+  { std:"ASME", mat:"carbon", dn:250, nps:'10"',    label:'ASME B16.9 Sch40',   od:273.05, wall:9.27, r2d:254.0,r3d:381.0,r5d:762.0 },
+  { std:"ASME", mat:"carbon", dn:300, nps:'12"',    label:'ASME B16.9 Sch40',   od:323.85, wall:9.53, r2d:304.8,r3d:457.2,r5d:914.4 },
+  { std:"ASME", mat:"ss",     dn:50,  nps:'2" 10S', label:'ASME B36.19 316L',   od:60.33,  wall:2.77, r2d:50.8, r3d:76.2, r5d:152.4 },
+  { std:"ASME", mat:"ss",     dn:80,  nps:'3" 10S', label:'ASME B36.19 316L',   od:88.90,  wall:3.05, r2d:76.2, r3d:114.3,r5d:228.6 },
+  { std:"ASME", mat:"ss",     dn:100, nps:'4" 10S', label:'ASME B36.19 316L',   od:114.30, wall:3.05, r2d:101.6,r3d:152.4,r5d:304.8 },
+
+  // ── ГОСТ 17375 / 30753 ──
+  { std:"GOST", mat:"carbon", dn:15,  nps:'1/2"',   label:'ГОСТ 17375 (3D)',    od:21.3,   wall:2.8,  r2d:22,   r3d:28,   r5d:45 },
+  { std:"GOST", mat:"carbon", dn:25,  nps:'1"',     label:'ГОСТ 17375 (3D)',    od:32.0,   wall:3.0,  r2d:32,   r3d:45,   r5d:80 },
+  { std:"GOST", mat:"carbon", dn:32,  nps:'1 1/4"', label:'ГОСТ 17375 (3D)',    od:38.0,   wall:3.0,  r2d:38,   r3d:55,   r5d:95 },
+  { std:"GOST", mat:"carbon", dn:40,  nps:'1 1/2"', label:'ГОСТ 17375 (3D)',    od:45.0,   wall:3.5,  r2d:45,   r3d:65,   r5d:115 },
+  { std:"GOST", mat:"carbon", dn:50,  nps:'2"',     label:'ГОСТ 17375 (3D)',    od:57.0,   wall:3.5,  r2d:57,   r3d:75,   r5d:145 },
+  { std:"GOST", mat:"carbon", dn:65,  nps:'2 1/2"', label:'ГОСТ 17375 (3D)',    od:76.0,   wall:4.0,  r2d:76,   r3d:100,  r5d:190 },
+  { std:"GOST", mat:"carbon", dn:80,  nps:'3"',     label:'ГОСТ 17375 (3D)',    od:89.0,   wall:4.0,  r2d:89,   r3d:120,  r5d:225 },
+  { std:"GOST", mat:"carbon", dn:100, nps:'4"',     label:'ГОСТ 17375 (3D)',    od:108.0,  wall:4.0,  r2d:108,  r3d:150,  r5d:270 },
+  { std:"GOST", mat:"carbon", dn:125, nps:'5"',     label:'ГОСТ 17375 (3D)',    od:133.0,  wall:4.5,  r2d:133,  r3d:190,  r5d:335 },
+  { std:"GOST", mat:"carbon", dn:150, nps:'6"',     label:'ГОСТ 17375 (3D)',    od:159.0,  wall:5.0,  r2d:159,  r3d:225,  r5d:400 },
+  { std:"GOST", mat:"carbon", dn:200, nps:'8"',     label:'ГОСТ 17375 (3D)',    od:219.0,  wall:6.0,  r2d:200,  r3d:300,  r5d:550 },
+  { std:"GOST", mat:"carbon", dn:250, nps:'10"',    label:'ГОСТ 17375 (3D)',    od:273.0,  wall:7.0,  r2d:250,  r3d:375,  r5d:685 },
+  { std:"GOST", mat:"carbon", dn:300, nps:'12"',    label:'ГОСТ 17375 (3D)',    od:325.0,  wall:8.0,  r2d:300,  r3d:450,  r5d:815 }
+];
+
+// =========================================================================
+// 2. СТАН ТА ДЕТЕРМІНОВАНИЙ РОЗРАХУНОК ПОРІЗКИ ВІДВОДУ
+// =========================================================================
+const STATE = {
+  unit: "mm",        // mm | in
+  std: "EN",         // EN | ASME | GOST
+  radType: "3D",     // 3D | 2D | 5D | MANUAL
+  pipeIdx: 1,        // DN15 · Ø21,30 · R=28,00 (еталон зі скріншота 1000049401.jpg)
+  angle: 63,
+  viewMode: "3d",    // 3d | 2d
+  manualOD: 114.3,
+  manualR: 152,
+  dbRadTab: "3D",
+  dbMat: "all",
+  dbSearch: ""
+};
+
+const unitLbl = () => (STATE.unit === "in" ? "in" : "mm");
+
+function fmtLen(valMm, dec = 2) {
+  if (!Number.isFinite(valMm)) return "—";
+  const v = STATE.unit === "in" ? valMm / 25.4 : valMm;
+  return v.toFixed(dec).replace(".", ",");
+}
+
+function fmtAng(deg) {
+  if (!Number.isFinite(deg)) return "—";
+  const rounded = Math.round(deg * 10) / 10;
+  return (Math.abs(rounded - Math.round(rounded)) < 0.01
+    ? String(Math.round(rounded))
+    : rounded.toFixed(1).replace(".", ",")) + "°";
+}
+
+function getRowRadius(row, radTab) {
+  if (radTab === "2D") return row.r2d;
+  if (radTab === "5D") return row.r5d;
+  return row.r3d;
+}
+
+function solve() {
+  const isManual = STATE.radType === "MANUAL";
+  const row = ELBOW_DB[clamp(STATE.pipeIdx, 0, ELBOW_DB.length - 1)] || ELBOW_DB[1];
+  const D = isManual ? Math.max(1, STATE.manualOD) : row.od;
+  const R = isManual ? Math.max(1, STATE.manualR) : getRowRadius(row, STATE.radType);
+  const wall = isManual ? clamp(D * 0.08, 1.5, 16) : row.wall;
+  const alpha = clamp(STATE.angle, 0, 90);
+  const ar = alpha * D2R;
+
+  const badR = R <= D * 0.5;
+  const arcOut = (R + D * 0.5) * ar;
+  const arcMid = R * ar;
+  const arcIn = Math.max(0, (R - D * 0.5) * ar);
+  const A = R * Math.tan(ar * 0.5);
+
+  const err = badR
+    ? `Радіус R (${fmtLen(R)} ${unitLbl()}) ≤ D/2 (${fmtLen(D * 0.5)} ${unitLbl()}). Збільш R!`
+    : "";
+
+  return {
+    D, R, wall, alpha, ar,
+    arcOut, arcMid, arcIn, A,
+    badR, err,
+    mat: isManual ? "carbon" : row.mat,
+    dnLbl: isManual ? "Вручну" : (row.std === "ASME" ? `NPS ${row.nps}` : `DN${row.dn}`),
+    stdLbl: isManual ? "Власні Ø та R" : `${row.std === "GOST" ? "ГОСТ" : row.std} · ${STATE.radType}`
+  };
+}
+
+// =========================================================================
+// 3. ПОПЕРЕЧНИЙ САТИН (512×512) + 3D-ГЕОМЕТРІЯ ВІДВОДУ ЗІ ЗВАРНИМИ ФАСКАМИ
+// =========================================================================
+function createSatinMetalTextures(maxAniso = 4) {
+  const w = 512, h = 512;
+
+  const colCv = document.createElement("canvas");
+  colCv.width = w; colCv.height = h;
+  const cCtx = colCv.getContext("2d");
+
+  const roughCv = document.createElement("canvas");
+  roughCv.width = w; roughCv.height = h;
+  const rCtx = roughCv.getContext("2d");
+
+  const bumpCv = document.createElement("canvas");
+  bumpCv.width = w; bumpCv.height = h;
+  const bCtx = bumpCv.getContext("2d");
+
+  // Поперечні мікрориски шліфування вздовж U (м'який, делікатний сатин без грубого зерна)
+  cCtx.fillStyle = "#eff2f6"; cCtx.fillRect(0, 0, w, h);
+  rCtx.fillStyle = "#a0a0a0"; rCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = "#808080"; bCtx.fillRect(0, 0, w, h);
+
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let y = 0; y < h; y++) {
+    const wave = Math.sin(y * 0.55) * 3.2 + Math.sin(y * 1.8) * 1.8;
+    const jitter = (rand() - 0.5) * 8;
+    const cVal = clamp(Math.round(240 + wave * 0.45 + jitter * 0.42), 226, 254);
+    const rVal = clamp(Math.round(158 - wave * 0.75 - jitter * 0.70), 138, 182);
+    const bVal = clamp(Math.round(128 + wave * 1.15 + jitter * 1.10), 106, 150);
+
+    cCtx.fillStyle = `rgb(${cVal},${cVal},${cVal})`; cCtx.fillRect(0, y, w, 1);
+    rCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`; rCtx.fillRect(0, y, w, 1);
+    bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`; bCtx.fillRect(0, y, w, 1);
+  }
+
+  for (let i = 0; i < 1400; i++) {
+    const x = rand() * w;
+    const y = Math.floor(rand() * h);
+    const len = 70 + rand() * 220;
+    const bright = rand() > 0.48;
+    const aCol = 0.025 + rand() * 0.045;
+    const aRgh = 0.04 + rand() * 0.06;
+    const aBmp = 0.05 + rand() * 0.07;
+
+    const drawWrapped = (ctx, fill) => {
+      ctx.fillStyle = fill;
+      ctx.fillRect(x, y, len, 1);
+      if (x + len > w) ctx.fillRect(0, y, (x + len) - w, 1);
+    };
+
+    drawWrapped(cCtx, bright ? `rgba(255,255,255,${aCol})` : `rgba(145,158,175,${aCol})`);
+    drawWrapped(rCtx, bright ? `rgba(135,135,135,${aRgh})` : `rgba(185,185,185,${aRgh})`);
+    drawWrapped(bCtx, bright ? `rgba(210,210,210,${aBmp})` : `rgba(65,65,65,${aBmp})`);
+  }
+
+  const setupTex = (canvas, isColor) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 3.2);
+    tex.anisotropy = Math.min(8, Math.max(1, maxAniso));
+    if (isColor && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  return {
+    colorTex: setupTex(colCv, true),
+    roughTex: setupTex(roughCv, false),
+    bumpTex: setupTex(bumpCv, false)
+  };
+}
+
+function createHollowElbow(center, eU, eV, bendR, od, wall, uStart, uEnd, uSegs = 40, vSegs = 36, opts = {}) {
+  const eW = new THREE.Vector3().crossVectors(eU, eV).normalize(); // (+eU × +eV) = right-handed
+  const rOut = od * 0.5;
+  const rIn = Math.max(0.35, rOut - wall);
+  const totalSpan = Math.max(0.001, uEnd - uStart);
+  const vRepeat = Math.max(0.85, (bendR * Math.PI * 0.5) / (od * 1.45));
+
+  // Рівномірна 37,5° зварна фаска з точною змінною параметризацією Δu(v) — без клиновидності
+  const minR = Math.max(0.6, bendR - rOut);
+  const bevDepth = Math.min(wall * 0.68, od * 0.052);
+  const targetAxial = Math.max(bevDepth * 1.32, od * 0.046);
+  const bothBev = Boolean(opts.bevelStart && opts.bevelEnd);
+  const maxAngAtIntrados = Math.min(0.65, totalSpan * (bothBev ? 0.36 : 0.72));
+  const maxAxialSafe = minR * Math.sin(maxAngAtIntrados);
+  const abS = opts.bevelStart ? Math.min(targetAxial, maxAxialSafe) : 0;
+  const abE = opts.bevelEnd ? Math.min(targetAxial, maxAxialSafe) : 0;
+
+  const rLand = rOut - bevDepth;
+  const slopeCos = Math.cos(37.5 * D2R);
+  const slopeSin = Math.sin(37.5 * D2R);
+
+  // Індивідуальний кутовий відступ для кожної твірної v: дає строго паралельну однакову ширину фаски
+  const uStartOut = cv => abS > 0
+    ? uStart + Math.asin(clamp(abS / Math.max(0.5, bendR + rOut * cv), 0, 0.92))
+    : uStart;
+  const uEndOut = cv => abE > 0
+    ? uEnd - Math.asin(clamp(abE / Math.max(0.5, bendR + rOut * cv), 0, 0.92))
+    : uEnd;
+  const uConstStart = () => uStart;
+  const uConstEnd = () => uEnd;
+
+  const pos = [], norm = [], uvs = [], idx = [];
+  const geo = new THREE.BufferGeometry();
+  const rd = new THREE.Vector3(), tg = new THREE.Vector3(), nv = new THREE.Vector3(), pt = new THREE.Vector3();
+
+  const pushArcBand = (u0Fn, u1Fn, r0, r1, steps, nTilt, flip) => {
+    const base = pos.length / 3;
+    const cols = vSegs + 1;
+    for (let iu = 0; iu <= steps; iu++) {
+      const f = iu / steps;
+      const rCur = r0 + (r1 - r0) * f;
+
+      for (let iv = 0; iv <= vSegs; iv++) {
+        const tv = iv / vSegs;
+        const vA = iv === vSegs ? 0 : tv * Math.PI * 2;
+        const cv = Math.cos(vA), sv = Math.sin(vA);
+
+        const u0 = u0Fn(cv);
+        const u1 = u1Fn(cv);
+        const uA = u0 + (u1 - u0) * f;
+        // Прив'язка V до абсолютного кута uA — текстура сатину не зміщується при русі повзунка
+        const vCoord = (uA / (Math.PI * 0.5)) * vRepeat;
+        const cu = Math.cos(uA), su = Math.sin(uA);
+        rd.set(eU.x * cu + eV.x * su, eU.y * cu + eV.y * su, eU.z * cu + eV.z * su);
+        tg.set(-eU.x * su + eV.x * cu, -eU.y * su + eV.y * cu, -eU.z * su + eV.z * cu);
+
+        if (nTilt === 0) {
+          nv.set(rd.x * cv + eW.x * sv, rd.y * cv + eW.y * sv, rd.z * cv + eW.z * sv);
+        } else {
+          const rx = rd.x * cv + eW.x * sv;
+          const ry = rd.y * cv + eW.y * sv;
+          const rz = rd.z * cv + eW.z * sv;
+          nv.set(
+            rx * slopeCos + tg.x * slopeSin * nTilt,
+            ry * slopeCos + tg.y * slopeSin * nTilt,
+            rz * slopeCos + tg.z * slopeSin * nTilt
+          ).normalize();
+        }
+        pt.copy(center).addScaledVector(rd, bendR + rCur * cv).addScaledVector(eW, rCur * sv);
+        if (flip) nv.negate();
+        pos.push(pt.x, pt.y, pt.z);
+        norm.push(nv.x, nv.y, nv.z);
+        uvs.push(tv, vCoord);
+      }
+    }
+    const start = idx.length;
+    for (let iu = 0; iu < steps; iu++) {
+      for (let iv = 0; iv < vSegs; iv++) {
+        const a = base + iu * cols + iv;
+        const b = base + (iu + 1) * cols + iv;
+        const c = a + 1;
+        const d = b + 1;
+        if (!flip) idx.push(a, b, c, b, d, c);
+        else idx.push(a, c, b, b, c, d);
+      }
+    }
+    return { start, count: idx.length - start };
+  };
+
+  const endRing = (uA, rOutEnd, flipCap) => {
+    const cu = Math.cos(uA), su = Math.sin(uA);
+    rd.set(eU.x * cu + eV.x * su, eU.y * cu + eV.y * su, eU.z * cu + eV.z * su);
+    const capN = new THREE.Vector3(-eU.x * su + eV.x * cu, -eU.y * su + eV.y * cu, -eU.z * su + eV.z * cu);
+    if (!flipCap) capN.negate();
+    const base = pos.length / 3;
+    for (let iv = 0; iv <= vSegs; iv++) {
+      const tv = iv / vSegs;
+      const vA = iv === vSegs ? 0 : tv * Math.PI * 2;
+      const cv = Math.cos(vA), sv = Math.sin(vA);
+      pt.copy(center).addScaledVector(rd, bendR + rIn * cv).addScaledVector(eW, rIn * sv);
+      pos.push(pt.x, pt.y, pt.z); norm.push(capN.x, capN.y, capN.z); uvs.push(tv, 0);
+      pt.copy(center).addScaledVector(rd, bendR + rOutEnd * cv).addScaledVector(eW, rOutEnd * sv);
+      pos.push(pt.x, pt.y, pt.z); norm.push(capN.x, capN.y, capN.z); uvs.push(tv, 1);
+    }
+    for (let iv = 0; iv < vSegs; iv++) {
+      const i0 = base + iv * 2;
+      if (!flipCap) idx.push(i0, i0 + 1, i0 + 3, i0, i0 + 3, i0 + 2);
+      else idx.push(i0, i0 + 3, i0 + 1, i0, i0 + 2, i0 + 3);
+    }
+  };
+
+  // Група 0: основна зовнішня сатинова оболонка
+  const g0 = pushArcBand(uStartOut, uEndOut, rOut, rOut, uSegs, 0, false);
+  geo.addGroup(g0.start, g0.count, 0);
+
+  // Група 1: торцеві кільця (притуплення фаски)
+  const g1Start = idx.length;
+  endRing(uStart, abS > 0 ? rLand : rOut, false);
+  endRing(uEnd, abE > 0 ? rLand : rOut, true);
+  geo.addGroup(g1Start, idx.length - g1Start, 1);
+
+  // Група 2: внутрішній канал
+  const g2 = pushArcBand(uConstStart, uConstEnd, rIn, rIn, Math.max(10, Math.round(uSegs * 0.75)), 0, true);
+  geo.addGroup(g2.start, g2.count, 2);
+
+  // Група 3: рівномірні шліфовані зварні фаски 37,5° (на торцях та по лінії різу)
+  if (abS > 0 || abE > 0) {
+    const g3Start = idx.length;
+    if (abS > 0) pushArcBand(uConstStart, uStartOut, rLand, rOut, 2, -1, false);
+    if (abE > 0) pushArcBand(uEndOut, uConstEnd, rOut, rLand, 2, 1, false);
+    geo.addGroup(g3Start, idx.length - g3Start, 3);
+  }
+
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+
+// =========================================================================
+// 4. ФІКСОВАНИЙ 3D CAD В'ЮПОРТ (БЕЗ ОБЕРТАННЯ, САТИН UA, ФАСКИ)
+// =========================================================================
+const VIEW3D = {
+  stage: null, cv: null, svg: null,
+  renderer: null, scene: null, cam: null, group: null, mats: null,
+  fitBox: null, target: new THREE.Vector3(),
+  ok: false, data: null,
+
+  init() {
+    this.stage = document.getElementById("vp-stage");
+    this.cv = document.getElementById("vp-canvas");
+    this.svg = document.getElementById("vp-svg-3d");
+    if (typeof THREE === "undefined") { this.ok = false; return; }
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 0.98;
+
+      this.scene = new THREE.Scene();
+      this.cam = new THREE.OrthographicCamera(-50, 50, 50, -50, -2000, 2000);
+
+      // М'яка студійна карта для благородного матового сатину (як у pipefitter_wstype_pilot.html)
+      try {
+        const ec = document.createElement("canvas"); ec.width = 512; ec.height = 256;
+        const ctx = ec.getContext("2d");
+        const gr = ctx.createLinearGradient(0, 0, 0, 256);
+        gr.addColorStop(0.0, "#1c2636");
+        gr.addColorStop(0.22, "#46566c");
+        gr.addColorStop(0.36, "#b4c0cf");
+        gr.addColorStop(0.50, "#607085");
+        gr.addColorStop(0.68, "#8c9bb0");
+        gr.addColorStop(0.84, "#364457");
+        gr.addColorStop(1.0, "#161e2b");
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = "rgba(226,232,240,0.42)"; ctx.fillRect(0, 54, 512, 28);
+        ctx.fillStyle = "rgba(186,214,240,0.28)"; ctx.fillRect(0, 142, 512, 22);
+        const et = new THREE.CanvasTexture(ec);
+        et.mapping = THREE.EquirectangularReflectionMapping;
+        const pm = new THREE.PMREMGenerator(this.renderer);
+        pm.compileEquirectangularShader();
+        this.scene.environment = pm.fromEquirectangular(et).texture;
+        et.dispose(); pm.dispose();
+      } catch (_) {}
+
+      this.scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.90));
+      const key = new THREE.DirectionalLight(0xf8fafc, 1.08); key.position.set(-340, 480, 680); this.scene.add(key);
+      const fill = new THREE.DirectionalLight(0xcbd5e1, 0.58); fill.position.set(480, 180, 520); this.scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xfef3c7, 0.34); rim.position.set(160, -340, 260); this.scene.add(rim);
+
+      const maxAniso = this.renderer.capabilities ? this.renderer.capabilities.getMaxAnisotropy() : 4;
+      const satin = createSatinMetalTextures(maxAniso);
+
+      this.mats = {
+        // Робоча нижня частина — м'який матовий поперечний сатин, золотисто-жовтий (UA)
+        keep: new THREE.MeshStandardMaterial({
+          color: 0xf4bc14,
+          map: satin.colorTex,
+          metalness: 0.34,
+          roughness: 0.58,
+          roughnessMap: satin.roughTex,
+          bumpMap: satin.bumpTex,
+          bumpScale: 0.26,
+          envMapIntensity: 0.62
+        }),
+        // Зварні фаски робочої частини (0° і лінія різу — чистий шліфований світлий метал)
+        bevelKeep: new THREE.MeshStandardMaterial({
+          color: 0xdce4ee,
+          map: satin.colorTex,
+          metalness: 0.48,
+          roughness: 0.44,
+          roughnessMap: satin.roughTex,
+          bumpMap: satin.bumpTex,
+          bumpScale: 0.14,
+          envMapIntensity: 0.72
+        }),
+        rim: new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          map: satin.colorTex,
+          metalness: 0.44,
+          roughness: 0.52,
+          envMapIntensity: 0.58
+        }),
+        bore: new THREE.MeshStandardMaterial({ color: 0x101824, metalness: 0.18, roughness: 0.92 }),
+
+        // Відрізана верхня частина — суцільний насичений блакитно-синій сатин (UA) без сірої прозорості
+        ghost: new THREE.MeshStandardMaterial({
+          color: 0x1a7ae8,
+          map: satin.colorTex,
+          metalness: 0.34,
+          roughness: 0.56,
+          roughnessMap: satin.roughTex,
+          bumpMap: satin.bumpTex,
+          bumpScale: 0.26,
+          envMapIntensity: 0.62
+        }),
+        // Суцільні шліфовані зварні фаски на відрізній блакитній частині (лінія різу та 90°)
+        ghostBevel: new THREE.MeshStandardMaterial({
+          color: 0xdce4ee,
+          map: satin.colorTex,
+          metalness: 0.48,
+          roughness: 0.44,
+          roughnessMap: satin.roughTex,
+          bumpMap: satin.bumpTex,
+          bumpScale: 0.14,
+          envMapIntensity: 0.72
+        }),
+        ghostR: new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          map: satin.colorTex,
+          metalness: 0.44,
+          roughness: 0.52,
+          envMapIntensity: 0.58
+        }),
+        ghostBore: new THREE.MeshStandardMaterial({
+          color: 0x101824,
+          metalness: 0.18,
+          roughness: 0.92
+        }),
+
+        // Статичні матеріали для 3 кольорових дуг (без витоку пам'яті при русі повзунка)
+        tubeR: new THREE.MeshBasicMaterial({ color: 0xf05a5b }),
+        tubeG: new THREE.MeshBasicMaterial({ color: 0x22c55e }),
+        tubeB: new THREE.MeshBasicMaterial({ color: 0x2563eb })
+      };
+
+      this.group = new THREE.Group();
+      this.scene.add(this.group);
+      this.ok = true;
+      window.addEventListener("resize", () => this.render());
+    } catch (_) {
+      this.ok = false;
+    }
+  },
+
+  resetView() {
+    this.render();
+  },
+
+  build(r) {
+    this.data = r;
+    if (!this.ok) return;
+    while (this.group.children.length) {
+      const ch = this.group.children.pop();
+      if (ch.geometry) ch.geometry.dispose();
+    }
+
+    const { D, wall, ar } = r;
+    const R = r.badR ? Math.max(D * 0.56, r.R) : r.R;
+    const center = new THREE.Vector3(R, 0, 0);
+    const eU = new THREE.Vector3(-1, 0, 0);
+    const eV = new THREE.Vector3(0, 1, 0);
+
+    // 1. Відрізана верхня частина (прозорий м'який блакитно-синій сатин, α° → 90°, фаски з обох боків)
+    const ghostStart = ar > 0.004 ? ar + 0.001 : 0;
+    if (ghostStart < Math.PI * 0.5 - 0.004) {
+      const gGhost = createHollowElbow(
+        center, eU, eV, R, D, wall,
+        ghostStart, Math.PI * 0.5,
+        Math.max(8, Math.round((Math.PI * 0.5 - ghostStart) * 32)), 36,
+        { bevelStart: true, bevelEnd: true }
+      );
+      this.group.add(new THREE.Mesh(gGhost, [this.mats.ghost, this.mats.ghostR, this.mats.ghostBore, this.mats.ghostBevel]));
+    }
+
+    // 2. Робоча нижня частина (м'який золотисто-жовтий сатин, 0° → α°, фаски на 0° і на лінії різу)
+    if (ar > 0.004) {
+      const gKeep = createHollowElbow(
+        center, eU, eV, R, D, wall,
+        0, ar,
+        Math.max(8, Math.round(ar * 40)), 40,
+        { bevelStart: true, bevelEnd: true }
+      );
+      this.group.add(new THREE.Mesh(gKeep, [this.mats.keep, this.mats.rim, this.mats.bore, this.mats.bevelKeep]));
+
+      // 3 кольорові дуги вздовж поверхні робочої частини
+      if (ar > 0.025) {
+        const makeArcTube = (rad, zOff, mat) => {
+          const pts = [];
+          const steps = 32;
+          for (let i = 0; i <= steps; i++) {
+            const u = (ar * i) / steps;
+            pts.push(new THREE.Vector3(R - rad * Math.cos(u), rad * Math.sin(u), zOff));
+          }
+          return new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, Math.max(0.22, D * 0.013), 8, false),
+            mat
+          );
+        };
+        this.group.add(makeArcTube(R + D * 0.506, 0, this.mats.tubeR));
+        this.group.add(makeArcTube(R, D * 0.508, this.mats.tubeG));
+        if (R > D * 0.506) {
+          this.group.add(makeArcTube(R - D * 0.506, 0, this.mats.tubeB));
+        }
+      }
+    }
+
+    const padDim = Math.max(D * 0.85, R * 0.58);
+    this.fitBox = new THREE.Box3(
+      new THREE.Vector3(-D * 0.5 - padDim * 0.78, -D * 0.55 - padDim * 0.25, -D * 0.65),
+      new THREE.Vector3(R + padDim * 0.80, R + D * 0.5 + padDim * 0.74, D * 0.65)
+    );
+    this.fitBox.getCenter(this.target);
+
+    if (STATE.viewMode === "3d") this.render();
+  },
+
+  render() {
+    if (!this.ok || !this.fitBox || !this.data || STATE.viewMode !== "3d") return;
+    const w = Math.max(140, this.stage.clientWidth);
+    const h = Math.max(140, this.stage.clientHeight);
+    this.renderer.setSize(w, h, false);
+
+    const spanX = this.fitBox.max.x - this.fitBox.min.x;
+    const spanY = this.fitBox.max.y - this.fitBox.min.y;
+    const spanZ = Math.max(this.fitBox.max.z - this.fitBox.min.z, spanX * 0.5);
+    const aspect = w / h;
+    const fH = Math.max(spanY * 1.05, (spanX * 1.05) / aspect);
+    const fW = fH * aspect;
+
+    this.cam.left = -fW * 0.5;
+    this.cam.right = fW * 0.5;
+    this.cam.top = fH * 0.5;
+    this.cam.bottom = -fH * 0.5;
+    this.cam.near = -Math.max(spanX, spanY, spanZ) * 8;
+    this.cam.far = Math.max(spanX, spanY, spanZ) * 8;
+
+    // Строго зафіксований фронтальний вид без обертання
+    const dist = Math.max(spanX, spanY) * 2.5;
+    this.cam.position.set(this.target.x, this.target.y, this.target.z + dist);
+    this.cam.lookAt(this.target);
+    this.cam.updateProjectionMatrix();
+
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.cam);
+
+    this.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    this.svg.innerHTML = buildDimOverlaySVG(this.data, (x, y, z) => {
+      const p = new THREE.Vector3(x, y, z).project(this.cam);
+      return [(p.x * 0.5 + 0.5) * w, (-p.y * 0.5 + 0.5) * h];
+    }, false, true);
+  }
+};
+
+// =========================================================================
+// 5. СПІЛЬНИЙ ГЕНЕРАТОР КРЕСЛЯРСЬКИХ ВИНОСОК (D, R, A, A, 0°, 45°, α°, 90°)
+//    Працює і поверх 3D-сцени, і у чистому векторному 2D-режимі!
+// =========================================================================
+function buildDimOverlaySVG(r, pr, is2D, showCurveLabels = true) {
+  const { D, ar, alpha } = r;
+  const R = r.badR ? Math.max(D * 0.56, r.R) : r.R;
+  const rOut = R + D * 0.5;
+  const rIn = Math.max(0, R - D * 0.5);
+  const cu = Math.cos(ar), su = Math.sin(ar);
+
+  const P0 = [0, 0, 0];
+  const P0L = [-D * 0.5, 0, 0];
+  const P0R = [D * 0.5, 0, 0];
+  const C = [R, 0, 0];
+  const P90 = [R, R, 0];
+  const P90T = [R, rOut, 0];
+  const Pa = [R - R * cu, R * su, 0];
+  const PaOut = [R - rOut * cu, rOut * su, 0];
+  const PaIn = [R - rIn * cu, rIn * su, 0];
+  const V = [0, R * Math.tan(ar * 0.5), 0];
+
+  const ptS = p => pr(p[0], p[1], p[2]);
+  const [x0, y0] = ptS(P0);
+  const [x0L, y0L] = ptS(P0L);
+  const [x0R, y0R] = ptS(P0R);
+  const [xC, yC] = ptS(C);
+  const [x90, y90] = ptS(P90);
+  const [x90T, y90T] = ptS(P90T);
+  const [xPa, yPa] = ptS(Pa);
+  const [xPaO, yPaO] = ptS(PaOut);
+  const [xPaI, yPaI] = ptS(PaIn);
+  const [xV, yV] = ptS(V);
+
+  const pxPerUnit = Math.max(0.1, Math.hypot(x0R - x0L, y0R - y0L) / Math.max(0.1, D));
+  const idP = is2D ? "d2" : "d3";
+  const defs = `<defs>
+    <marker id="${idP}S" markerWidth="7" markerHeight="7" refX="1" refY="3.5" orient="auto"><path d="M7,0.7 L0,3.5 L7,6.3 Z" fill="#e2e8f0"/></marker>
+    <marker id="${idP}E" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0.7 L7,3.5 L0,6.3 Z" fill="#e2e8f0"/></marker>
+  </defs>`;
+
+  let out = defs;
+
+  // У чистому 2D-режимі малюємо плоский контур відводу (1000049399.jpg)
+  if (is2D) {
+    const arcPts = (rad, u0, u1, steps = 36) => {
+      const arr = [];
+      for (let i = 0; i <= steps; i++) {
+        const u = u0 + ((u1 - u0) * i) / steps;
+        arr.push(ptS([R - rad * Math.cos(u), rad * Math.sin(u), 0]));
+      }
+      return arr;
+    };
+    const pathFrom = arr => arr.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+
+    // Залишок α°→90° (спокійна сіро-блакитна тонка лінія)
+    if (ar < Math.PI * 0.5 - 0.004) {
+      const gOut = arcPts(rOut, ar, Math.PI * 0.5, 24);
+      const gIn = arcPts(rIn, Math.PI * 0.5, ar, 24);
+      const gEnd = gOut[gOut.length - 1], gInSt = gIn[0];
+      out += `<path d="${pathFrom(gOut)} L${gInSt[0].toFixed(1)},${gInSt[1].toFixed(1)} ${pathFrom(gIn).replace(/^M/, "L")} Z" fill="rgba(51, 65, 85, 0.25)" stroke="#64748b" stroke-width="1.6"/>`;
+    }
+
+    // Робочий сектор 0°→α° (синювато-графітова заливка + золотисто-бурштинова обводка + осьовий пунктир)
+    if (ar > 0.004) {
+      const kOut = arcPts(rOut, 0, ar, 36);
+      const kIn = arcPts(rIn, ar, 0, 36);
+      const kMid = arcPts(R, 0, ar, 32);
+      out += `<path d="${pathFrom(kOut)} L${kIn[0][0].toFixed(1)},${kIn[0][1].toFixed(1)} ${pathFrom(kIn).replace(/^M/, "L")} Z" fill="rgba(56, 78, 114, 0.68)" stroke="#f5b041" stroke-width="2.5" stroke-linejoin="round"/>`;
+      out += `<path d="${pathFrom(kMid)}" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-dasharray="6,4"/>`;
+    }
+  }
+
+  // Пунктирна червона радіальна лінія від внутрішньої дуги до центру кривизни C (як на обох скрінах)
+  if (alpha > 1 && alpha < 90 && !r.badR) {
+    out += `<line x1="${xPaI.toFixed(1)}" y1="${yPaI.toFixed(1)}" x2="${xC.toFixed(1)}" y2="${yC.toFixed(1)}" stroke="#ff2a2a" stroke-width="2.6" stroke-dasharray="6,4"/>`;
+  }
+
+  // Акуратна тонка лінія різу в корені V-фаски, щоб обидві фаски (жовта й блакитна) були чітко видимі
+  if (!is2D && alpha > 0.5 && alpha < 90) {
+    out += `<line x1="${xPaO.toFixed(1)}" y1="${yPaO.toFixed(1)}" x2="${xPaI.toFixed(1)}" y2="${yPaI.toFixed(1)}" stroke="rgba(12,20,33,0.72)" stroke-width="1.9" stroke-linecap="round"/>`;
+    out += `<line x1="${xPaO.toFixed(1)}" y1="${yPaO.toFixed(1)}" x2="${xPaI.toFixed(1)}" y2="${yPaI.toFixed(1)}" stroke="#fde047" stroke-width="1.05" stroke-linecap="round"/>`;
+  }
+
+  // ── НИЖНЯ РОЗМІРНА ЛІНІЯ D (діаметр труби) ──
+  const dOff = 24;
+  out += `<line x1="${x0L.toFixed(1)}" y1="${y0L.toFixed(1)}" x2="${x0L.toFixed(1)}" y2="${(y0L + dOff + 5).toFixed(1)}" stroke="rgba(226,232,240,0.65)" stroke-width="1"/>`;
+  out += `<line x1="${x0R.toFixed(1)}" y1="${y0R.toFixed(1)}" x2="${x0R.toFixed(1)}" y2="${(y0R + dOff + 5).toFixed(1)}" stroke="rgba(226,232,240,0.65)" stroke-width="1"/>`;
+  out += `<line x1="${x0L.toFixed(1)}" y1="${(y0L + dOff).toFixed(1)}" x2="${x0R.toFixed(1)}" y2="${(y0R + dOff).toFixed(1)}" stroke="#e2e8f0" stroke-width="1.35" marker-start="url(#${idP}S)" marker-end="url(#${idP}E)"/>`;
+  out += `<text class="dim-lbl" font-size="11.5" x="${((x0L + x0R) * 0.5).toFixed(1)}" y="${(y0L + dOff + 14).toFixed(1)}" fill="#f8fafc" text-anchor="middle">D = ${fmtLen(r.D)} ${unitLbl()}</text>`;
+
+  // ── ПРАВА РОЗМІРНА ЛІНІЯ R (радіус відводу) ──
+  const rX = x90 + Math.max(24, Math.min(46, pxPerUnit * D * 0.45));
+  out += `<line x1="${x0R.toFixed(1)}" y1="${y0R.toFixed(1)}" x2="${(rX + 6).toFixed(1)}" y2="${yC.toFixed(1)}" stroke="rgba(226,232,240,0.52)" stroke-width="1"/>`;
+  out += `<line x1="${x90.toFixed(1)}" y1="${y90.toFixed(1)}" x2="${(rX + 6).toFixed(1)}" y2="${y90.toFixed(1)}" stroke="rgba(226,232,240,0.52)" stroke-width="1"/>`;
+  out += `<line x1="${rX.toFixed(1)}" y1="${yC.toFixed(1)}" x2="${rX.toFixed(1)}" y2="${y90.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.35" marker-start="url(#${idP}S)" marker-end="url(#${idP}E)"/>`;
+  const rMidY = (yC + y90) * 0.5;
+  out += `<text class="dim-lbl" font-size="11.5" x="${(rX + 14).toFixed(1)}" y="${rMidY.toFixed(1)}" fill="#f8fafc" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 ${(rX + 14).toFixed(1)} ${rMidY.toFixed(1)})">R = ${fmtLen(r.R)} ${unitLbl()}</text>`;
+
+  // ── ПІДПИСИ КУТІВ 0°, 45°, α°, 90° ──
+  out += `<text class="dim-lbl" font-size="11" x="${(x0L - 11).toFixed(1)}" y="${(y0L - 2).toFixed(1)}" fill="#cbd5e1" text-anchor="end">0°</text>`;
+  out += `<text class="dim-lbl" font-size="11" x="${x90T.toFixed(1)}" y="${(y90T - 12).toFixed(1)}" fill="#cbd5e1" text-anchor="middle">90°</text>`;
+
+  if (Math.abs(alpha - 45) > 8 && alpha < 89) {
+    const [x45, y45] = ptS([R - (rOut + D * 0.34) * Math.cos(45 * D2R), (rOut + D * 0.34) * Math.sin(45 * D2R), 0]);
+    out += `<text class="dim-lbl" font-size="10.5" x="${x45.toFixed(1)}" y="${y45.toFixed(1)}" fill="#e2e8f0" text-anchor="middle" dominant-baseline="middle">45°</text>`;
+  }
+
+  // ── ЛІВА ТА ВЕРХНЯ ПОХИЛА ВИНОСКИ A = R·tan(α/2) ──
+  if (alpha >= 6 && showCurveLabels) {
+    const aX = x0L - Math.max(28, Math.min(48, pxPerUnit * D * 0.72));
+    out += `<line x1="${x0L.toFixed(1)}" y1="${y0L.toFixed(1)}" x2="${(aX - 5).toFixed(1)}" y2="${y0L.toFixed(1)}" stroke="rgba(226,232,240,0.58)" stroke-width="1"/>`;
+    out += `<line x1="${xV.toFixed(1)}" y1="${yV.toFixed(1)}" x2="${(aX - 5).toFixed(1)}" y2="${yV.toFixed(1)}" stroke="rgba(226,232,240,0.58)" stroke-width="1"/>`;
+    out += `<line x1="${aX.toFixed(1)}" y1="${y0L.toFixed(1)}" x2="${aX.toFixed(1)}" y2="${yV.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.35" marker-start="url(#${idP}S)" marker-end="url(#${idP}E)"/>`;
+    const aMidY = (y0L + yV) * 0.5;
+    if (alpha >= 24) {
+      out += `<text class="dim-lbl" font-size="11" x="${(aX - 12).toFixed(1)}" y="${aMidY.toFixed(1)}" fill="#f8fafc" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 ${(aX - 12).toFixed(1)} ${aMidY.toFixed(1)})">A = ${fmtLen(r.A)} ${unitLbl()}</text>`;
+    } else {
+      out += `<text class="dim-lbl" font-size="10.5" x="${(aX - 6).toFixed(1)}" y="${(aMidY - 8).toFixed(1)}" fill="#f8fafc" text-anchor="end" dominant-baseline="middle">A = ${fmtLen(r.A)}</text>`;
+    }
+
+    // Похила виноска A від точки дотичної V до площини різу α°
+    const dx = xPa - xV, dy = yPa - yV;
+    const lenVP = Math.max(1, Math.hypot(dx, dy));
+    // Зовнішня нормаль у пікселях екрану (вгору-вліво від кривої)
+    let nx = dy / lenVP, ny = -dx / lenVP;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    const distOut = Math.max(pxPerUnit * D * 0.56 + 24, 38);
+    const sx = xV + nx * distOut, sy = yV + ny * distOut;
+    const fx = xPa + nx * distOut, fy = yPa + ny * distOut;
+
+    out += `<line x1="${xV.toFixed(1)}" y1="${yV.toFixed(1)}" x2="${(sx + nx * 4).toFixed(1)}" y2="${(sy + ny * 4).toFixed(1)}" stroke="rgba(226,232,240,0.52)" stroke-width="0.9"/>`;
+    out += `<line x1="${xPaO.toFixed(1)}" y1="${yPaO.toFixed(1)}" x2="${(fx + nx * 4).toFixed(1)}" y2="${(fy + ny * 4).toFixed(1)}" stroke="rgba(226,232,240,0.62)" stroke-width="1"/>`;
+    out += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${fx.toFixed(1)}" y2="${fy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1.35" marker-start="url(#${idP}S)" marker-end="url(#${idP}E)"/>`;
+
+    let angTxt = Math.atan2(fy - sy, fx - sx) * R2D;
+    if (angTxt > 90) angTxt -= 180;
+    if (angTxt < -90) angTxt += 180;
+    const mx = (sx + fx) * 0.5 + nx * 12;
+    const my = (sy + fy) * 0.5 + ny * 12;
+    out += `<text class="dim-lbl" font-size="11" x="${mx.toFixed(1)}" y="${my.toFixed(1)}" fill="#f8fafc" text-anchor="middle" dominant-baseline="middle" transform="rotate(${angTxt.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)})">A = ${fmtLen(r.A)} ${unitLbl()}</text>`;
+
+    // Жовтий підпис кута зрізу (наприклад, 63°) прямо біля продовження лінії різу
+    const alx = xPaO + nx * 18, aly = yPaO + ny * 18;
+    out += `<text class="dim-lbl" font-size="11.5" x="${alx.toFixed(1)}" y="${aly.toFixed(1)}" fill="#f5b041" text-anchor="middle" dominant-baseline="middle">${fmtAng(alpha)}</text>`;
+  }
+
+  // ── КРИВОЛІНІЙНІ ЗНАЧЕННЯ ДУГ У 3D-РЕЖИМІ (42,50 / 30,79 / 19,08 мм) ──
+  if (!is2D && showCurveLabels && alpha >= 16) {
+    const makeCurveText = (id, rad, zOff, text, color, offsetSign) => {
+      const pts = [];
+      for (let i = 0; i <= 24; i++) {
+        const u = (ar * i) / 24;
+        const rDraw = rad + offsetSign * (8 / pxPerUnit);
+        pts.push(ptS([R - Math.max(0.5, rDraw) * Math.cos(u), Math.max(0.5, rDraw) * Math.sin(u), zOff]));
+      }
+      const dPath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      let lenPx = 0;
+      for (let i = 1; i < pts.length; i++) lenPx += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (lenPx < 30) return "";
+      const fSize = lenPx < 52 ? 9.5 : 10.5;
+      return `<path id="${id}" d="${dPath}" fill="none" stroke="none"/>
+        <text class="arc-val-lbl" font-size="${fSize}" fill="${color}">
+          <textPath href="#${id}" startOffset="50%" text-anchor="middle" dominant-baseline="central">${text}</textPath>
+        </text>`;
+    };
+    out += makeCurveText("tpOut", rOut, 0, `${fmtLen(r.arcOut)} ${unitLbl()}`, "#f05a5b", 1.25);
+    out += makeCurveText("tpMid", R, D * 0.51, `${fmtLen(r.arcMid)} ${unitLbl()}`, "#4ade80", 0.05);
+    if (!r.badR) {
+      out += makeCurveText("tpIn", rIn, 0, `${fmtLen(r.arcIn)} ${unitLbl()}`, "#93c5fd", -1.30);
+    }
+  }
+
+  return out;
+}
+
+// =========================================================================
+// 6. РЕНДЕР ЧИСТОГО 2D-КРЕСЛЕННЯ (ПЕРЕМИКАЧ «ВЕСЕЛКА»)
+// =========================================================================
+function render2D(r) {
+  const svg = document.getElementById("vp-svg-2d");
+  const stage = document.getElementById("vp-stage");
+  const w = Math.max(160, stage.clientWidth || 340);
+  const h = Math.max(160, stage.clientHeight || 360);
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+  const { D } = r;
+  const R = r.badR ? Math.max(D * 0.56, r.R) : r.R;
+  const padDim = Math.max(D * 0.85, R * 0.58);
+  const minX = -D * 0.5 - padDim * 0.72;
+  const maxX = R + padDim * 0.78;
+  const minY = -D * 0.55 - padDim * 0.25;
+  const maxY = R + D * 0.5 + padDim * 0.72;
+
+  const spanX = maxX - minX, spanY = maxY - minY;
+  const scale = Math.min((w * 0.94) / spanX, (h * 0.94) / spanY);
+  const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
+
+  const pr = (x, y) => [w * 0.5 + (x - cx) * scale, h * 0.5 - (y - cy) * scale];
+  svg.innerHTML = buildDimOverlaySVG(r, pr, true, true);
+}
+
+// =========================================================================
+// 7. ГОЛОВНЕ ОНОВЛЕННЯ ІНТЕРФЕЙСУ
+// =========================================================================
+function updateUI() {
+  const r = solve();
+  const u = unitLbl();
+
+  // Кнопка вибору труби (єдина, без окремої 2D/3D/5D випадайки!)
+  document.getElementById("sel-dot").style.background = MAT_COLORS[r.mat] || "#f59e0b";
+  document.getElementById("sel-dn").textContent = r.dnLbl;
+  document.getElementById("sel-od").textContent = `Ø${fmtLen(r.D)} ${u}`;
+  document.getElementById("sel-rad").textContent = STATE.radType === "MANUAL" ? `R ${fmtLen(r.R, 0)}` : STATE.radType;
+  document.getElementById("lbl-std-info").textContent = r.stdLbl;
+
+  // Кут і повзунок
+  document.getElementById("btn-edit-ang").textContent = fmtAng(r.alpha);
+  document.getElementById("ang-slider").value = r.alpha;
+
+  // Легенда з кольоровими крапками
+  const vpPanel = document.getElementById("vp-panel");
+  vpPanel.classList.toggle("mode-2d", STATE.viewMode === "2d");
+  document.getElementById("legend-list").innerHTML = `
+    <div class="legend-item" style="color:#f1f5f9"><span class="leg-dot" style="background:#f1f5f9"></span>Радіус (R): ${fmtLen(r.R)} ${u}</div>
+    <div class="legend-item c-arc" style="color:#f05a5b"><span class="leg-dot" style="background:${STATE.viewMode === "2d" ? "#93c5fd" : "#f05a5b"}"></span>Зовнішня дуга: ${fmtLen(r.arcOut)} ${u}</div>
+    <div class="legend-item c-arc" style="color:#38c172"><span class="leg-dot" style="background:${STATE.viewMode === "2d" ? "#93c5fd" : "#38c172"}"></span>Середня дуга: ${fmtLen(r.arcMid)} ${u}</div>
+    <div class="legend-item c-arc" style="color:#60a5fa"><span class="leg-dot" style="background:${STATE.viewMode === "2d" ? "#93c5fd" : "#60a5fa"}"></span>Внутрішня дуга: ${fmtLen(r.arcIn)} ${u}</div>
+    <div class="legend-item" style="color:#f1f5f9"><span class="leg-dot" style="background:#f1f5f9"></span>A: ${fmtLen(r.A)} ${u}</div>
+  `;
+
+  // Попередження, якщо R ≤ D/2
+  const warnEl = document.getElementById("vp-warn");
+  if (r.err) { warnEl.textContent = "⚠ " + r.err; warnEl.classList.add("show"); }
+  else warnEl.classList.remove("show");
+
+  // Перемикання 3D / 2D
+  const is2D = STATE.viewMode === "2d";
+  document.getElementById("btn-toggle-view").classList.toggle("is-2d", is2D);
+  document.getElementById("vp-canvas").classList.toggle("hidden", is2D);
+  document.getElementById("vp-svg-3d").classList.toggle("hidden", is2D);
+  document.getElementById("vp-svg-2d").classList.toggle("hidden", !is2D);
+  document.getElementById("vp-hint").textContent = is2D
+    ? "2D креслення · натисни іконку дуг для 3D-вигляду"
+    : "";
+
+  if (is2D) render2D(r);
+  else VIEW3D.build(r);
+}
+
+// =========================================================================
+// 8. ІНТЕРАКТИВНА БАЗА ТРУБ ТА ВІДВОДІВ (1000049403.jpg)
+// =========================================================================
+function renderDB() {
+  const modal = document.getElementById("db-modal");
+  modal.querySelectorAll("[data-unit]").forEach(b => b.classList.toggle("active", b.dataset.unit === STATE.unit));
+  modal.querySelectorAll("[data-std]").forEach(b => b.classList.toggle("active", b.dataset.std === STATE.std));
+  modal.querySelectorAll("[data-rad]").forEach(b => b.classList.toggle("active", b.dataset.rad === STATE.dbRadTab));
+  modal.querySelectorAll("[data-mat]").forEach(b => b.classList.toggle("active", b.dataset.mat === STATE.dbMat));
+
+  const isManual = STATE.dbRadTab === "MANUAL";
+  document.getElementById("db-list-section").classList.toggle("hidden", isManual);
+  document.getElementById("db-manual-section").classList.toggle("hidden", !isManual);
+  if (isManual) return;
+
+  document.getElementById("db-r-col").textContent = `Радіус (${STATE.dbRadTab})`;
+  const q = STATE.dbSearch.trim().toLowerCase();
+  const rows = ELBOW_DB.map((row, idx) => ({ row, idx })).filter(({ row }) => {
+    if (row.std !== STATE.std) return false;
+    if (STATE.dbMat !== "all" && row.mat !== STATE.dbMat) return false;
+    if (!q) return true;
+    return String(row.dn).includes(q)
+      || String(row.od).includes(q)
+      || row.label.toLowerCase().includes(q)
+      || row.nps.toLowerCase().includes(q);
+  });
+
+  const box = document.getElementById("db-rows");
+  if (!rows.length) {
+    box.innerHTML = `<div style="padding:22px;text-align:center;color:#94a3b8;font-size:12px">Нічого не знайдено. Спробуй інший фільтр або «Вручну».</div>`;
+    return;
+  }
+
+  box.innerHTML = rows.map(({ row, idx }) => {
+    const rVal = getRowRadius(row, STATE.dbRadTab);
+    const isSel = STATE.radType !== "MANUAL" && idx === STATE.pipeIdx && STATE.radType === STATE.dbRadTab;
+    return `<div class="db-row ${row.mat} ${isSel ? "selected" : ""}" data-pidx="${idx}">
+      <div class="db-dn"><span class="pipe-dot" style="background:${MAT_COLORS[row.mat]};width:7px;height:7px"></span><span>${row.std === "ASME" ? row.nps : "DN " + row.dn}</span></div>
+      <div class="db-std-txt">${row.label}</div>
+      <div class="db-od">Ø ${fmtLen(row.od, STATE.unit === "in" ? 2 : 1)}</div>
+      <div class="db-val-pill">${fmtLen(rVal, STATE.unit === "in" ? 2 : (rVal % 1 ? 1 : 0))}</div>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll("[data-pidx]").forEach(el => {
+    el.onclick = () => {
+      STATE.pipeIdx = +el.dataset.pidx;
+      STATE.radType = STATE.dbRadTab;
+      document.getElementById("db-modal").classList.remove("open");
+      updateUI();
+    };
+  });
+}
+
+function openDB() {
+  STATE.dbRadTab = STATE.radType === "MANUAL" ? "MANUAL" : STATE.radType;
+  document.getElementById("man-od").value = STATE.manualOD;
+  document.getElementById("man-r").value = STATE.manualR;
+  document.getElementById("db-search").value = STATE.dbSearch;
+  renderDB();
+  document.getElementById("db-modal").classList.add("open");
+}
+
+// =========================================================================
+// 9. ПОДІЇ ІНТЕРФЕЙСУ
+// =========================================================================
+document.getElementById("ang-slider").addEventListener("input", e => {
+  STATE.angle = parseFloat(e.target.value);
+  updateUI();
+});
+
+document.getElementById("btn-toggle-view").onclick = () => {
+  STATE.viewMode = STATE.viewMode === "3d" ? "2d" : "3d";
+  updateUI();
+};
+
+document.getElementById("btn-back").onclick = () => {
+  if (STATE.viewMode === "3d") VIEW3D.resetView();
+  else { STATE.viewMode = "3d"; updateUI(); }
+};
+
+document.getElementById("btn-open-db").onclick = openDB;
+document.getElementById("db-close").onclick = () => document.getElementById("db-modal").classList.remove("open");
+document.getElementById("db-modal").onclick = e => { if (e.target.id === "db-modal") e.target.classList.remove("open"); };
+
+document.getElementById("db-modal").querySelectorAll("[data-unit]").forEach(b => {
+  b.onclick = () => { STATE.unit = b.dataset.unit; renderDB(); updateUI(); };
+});
+document.getElementById("db-modal").querySelectorAll("[data-std]").forEach(b => {
+  b.onclick = () => {
+    STATE.std = b.dataset.std;
+    const first = ELBOW_DB.findIndex(r => r.std === STATE.std && r.mat === "carbon");
+    if (first >= 0 && STATE.radType !== "MANUAL") STATE.pipeIdx = first;
+    renderDB(); updateUI();
+  };
+});
+document.getElementById("db-modal").querySelectorAll("[data-rad]").forEach(b => {
+  b.onclick = () => { STATE.dbRadTab = b.dataset.rad; renderDB(); };
+});
+document.getElementById("db-modal").querySelectorAll("[data-mat]").forEach(b => {
+  b.onclick = () => { STATE.dbMat = b.dataset.mat; renderDB(); };
+});
+document.getElementById("db-search").addEventListener("input", e => {
+  STATE.dbSearch = e.target.value;
+  renderDB();
+});
+document.getElementById("db-search-clr").onclick = () => {
+  STATE.dbSearch = "";
+  document.getElementById("db-search").value = "";
+  renderDB();
+};
+document.getElementById("man-apply").onclick = () => {
+  const od = parseNum(document.getElementById("man-od").value);
+  const rv = parseNum(document.getElementById("man-r").value);
+  if (!(od > 0 && rv > 0)) return;
+  STATE.manualOD = od;
+  STATE.manualR = rv;
+  STATE.radType = "MANUAL";
+  document.getElementById("db-modal").classList.remove("open");
+  updateUI();
+};
+
+// Довідка (?)
+document.getElementById("btn-help").onclick = () => document.getElementById("help-modal").classList.add("open");
+document.getElementById("help-ok").onclick = () => document.getElementById("help-modal").classList.remove("open");
+document.getElementById("help-modal").onclick = e => { if (e.target.id === "help-modal") e.target.classList.remove("open"); };
+
+// Точний ручний ввід кута (по тапу на синє число 63°)
+const openAngModal = () => {
+  document.getElementById("ang-direct-inp").value = STATE.angle;
+  document.getElementById("ang-modal").classList.add("open");
+  setTimeout(() => document.getElementById("ang-direct-inp").focus(), 40);
+};
+document.getElementById("btn-edit-ang").onclick = openAngModal;
+document.getElementById("ang-cancel").onclick = () => document.getElementById("ang-modal").classList.remove("open");
+document.getElementById("ang-modal").onclick = e => { if (e.target.id === "ang-modal") e.target.classList.remove("open"); };
+document.getElementById("ang-modal").querySelectorAll("[data-qa]").forEach(b => {
+  b.onclick = () => {
+    STATE.angle = parseFloat(b.dataset.qa);
+    document.getElementById("ang-modal").classList.remove("open");
+    updateUI();
+  };
+});
+document.getElementById("ang-apply").onclick = () => {
+  const v = parseNum(document.getElementById("ang-direct-inp").value);
+  if (Number.isFinite(v)) STATE.angle = clamp(v, 0, 90);
+  document.getElementById("ang-modal").classList.remove("open");
+  updateUI();
+};
+
+window.addEventListener("resize", () => {
+  if (STATE.viewMode === "2d") render2D(solve());
+  else VIEW3D.render();
+});
+
+let BOOTED = false;
+function boot() {
+  if (BOOTED) return;
+  BOOTED = true;
+  VIEW3D.init();
+  updateUI();
+  requestAnimationFrame(() => updateUI());
+}
+
+if (document.readyState === "complete") boot();
+else window.addEventListener("load", boot);
+document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+</body>
+</html>
