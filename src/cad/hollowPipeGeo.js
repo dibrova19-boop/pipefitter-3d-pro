@@ -398,3 +398,166 @@ export function createHollowElbow(
   geo.computeBoundingSphere();
   return geo;
 }
+
+/**
+ * Гладкий профіль концентричного переходу з циліндричними поясками на обох кінцях.
+ */
+export function buildReducerProfileFn(R1, R2, H) {
+  const c1 = H * 0.16;
+  const c2 = H * 0.16;
+  const blend = H * 0.09;
+
+  const rawR = x => {
+    if (x <= c1) return R1;
+    if (x >= H - c2) return R2;
+    const t = (x - c1) / Math.max(1e-6, H - c1 - c2);
+    return R1 + (R2 - R1) * t;
+  };
+
+  return x => {
+    const x0 = clamp(x - blend * 0.45, 0, H);
+    const x1 = clamp(x, 0, H);
+    const x2 = clamp(x + blend * 0.45, 0, H);
+    if (x <= c1 - blend * 0.5) return R1;
+    if (x >= H - c2 + blend * 0.5) return R2;
+    return (rawR(x0) + 2 * rawR(x1) + rawR(x2)) * 0.25;
+  };
+}
+
+/**
+ * Порожнистий сегмент концентричного переходу [xStart, xEnd] із шліфованими V-фасками 37.5°.
+ * Групи матеріалів: 0 — зовнішня оболонка, 1 — торці, 2 — внутрішній канал, 3 — фаски 37.5°.
+ */
+export function createHollowReducerSegment(rFn, xStart, xEnd, H, wall, radialSegs = 44) {
+  const len = Math.max(0.05, xEnd - xStart);
+  const rStart = rFn(xStart);
+  const rEnd = rFn(xEnd);
+  const bevDepth = Math.min(wall * 0.62, Math.min(rStart, rEnd) * 0.18, len * 0.18);
+  const axialBev = Math.min(Math.max(bevDepth * 1.25, H * 0.022), len * 0.22);
+  const slopeCos = Math.cos(37.5 * D2R);
+  const slopeSin = Math.sin(37.5 * D2R);
+
+  const pos = [];
+  const norm = [];
+  const uvs = [];
+  const idx = [];
+  const geo = new THREE.BufferGeometry();
+  const cols = radialSegs + 1;
+  const uvPitch = Math.max(10, H * 0.85);
+
+  const xBody0 = xStart + axialBev;
+  const xBody1 = xEnd - axialBev;
+  const steps = Math.max(12, Math.round((len / H) * 28));
+  const outerStations = [];
+  const eps = Math.max(0.05, H * 0.004);
+
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const x = xBody0 + (xBody1 - xBody0) * f;
+    const r = rFn(x);
+    const xa = clamp(x - eps, 0, H);
+    const xb = clamp(x + eps, 0, H);
+    const drdx = (rFn(xb) - rFn(xa)) / (xb - xa || 1);
+    const nLen = Math.hypot(1, drdx) || 1;
+    outerStations.push({ x, r, nx: -drdx / nLen, nr: 1 / nLen });
+  }
+
+  const pushRevolved = (stList, flipNormal) => {
+    const base = pos.length / 3;
+    const start = idx.length;
+    const sign = flipNormal ? -1 : 1;
+    for (let is = 0; is < stList.length; is++) {
+      const st = stList[is];
+      const vCoord = st.x / uvPitch;
+      for (let iv = 0; iv <= radialSegs; iv++) {
+        const tv = iv / radialSegs;
+        const vAng = iv === radialSegs ? 0 : tv * Math.PI * 2;
+        const cv = Math.cos(vAng);
+        const sv = Math.sin(vAng);
+        pos.push(st.x, st.r * cv, st.r * sv);
+        norm.push(st.nx * sign, st.nr * cv * sign, st.nr * sv * sign);
+        uvs.push(tv, vCoord);
+      }
+    }
+    for (let is = 0; is < stList.length - 1; is++) {
+      for (let iv = 0; iv < radialSegs; iv++) {
+        const a = base + is * cols + iv;
+        const b = base + (is + 1) * cols + iv;
+        const c = a + 1;
+        const d = b + 1;
+        if (!flipNormal) idx.push(a, c, b, c, d, b);
+        else idx.push(a, b, c, c, b, d);
+      }
+    }
+    return { start, count: idx.length - start };
+  };
+
+  const g0 = pushRevolved(outerStations, false);
+  geo.addGroup(g0.start, g0.count, 0);
+
+  const g1Start = idx.length;
+  const addCapRing = (x, rOuterLand, rInner, outwardX) => {
+    const base = pos.length / 3;
+    for (let iv = 0; iv <= radialSegs; iv++) {
+      const tv = iv / radialSegs;
+      const vAng = iv === radialSegs ? 0 : tv * Math.PI * 2;
+      const cv = Math.cos(vAng);
+      const sv = Math.sin(vAng);
+      pos.push(x, rInner * cv, rInner * sv);
+      norm.push(outwardX, 0, 0);
+      uvs.push(tv, 0);
+      pos.push(x, rOuterLand * cv, rOuterLand * sv);
+      norm.push(outwardX, 0, 0);
+      uvs.push(tv, 1);
+    }
+    for (let iv = 0; iv < radialSegs; iv++) {
+      const i0 = base + iv * 2;
+      if (outwardX > 0) idx.push(i0, i0 + 1, i0 + 3, i0, i0 + 3, i0 + 2);
+      else idx.push(i0, i0 + 3, i0 + 1, i0, i0 + 2, i0 + 3);
+    }
+  };
+  const rLand0 = Math.max(0.6, rStart - bevDepth);
+  const rLand1 = Math.max(0.6, rEnd - bevDepth);
+  const rIn0 = Math.max(0.4, rStart - wall);
+  const rIn1 = Math.max(0.4, rEnd - wall);
+  addCapRing(xStart, rLand0, rIn0, -1);
+  addCapRing(xEnd, rLand1, rIn1, 1);
+  geo.addGroup(g1Start, idx.length - g1Start, 1);
+
+  const innerStations = [];
+  for (let i = 0; i <= 10; i++) {
+    const f = i / 10;
+    const x = xStart + len * f;
+    innerStations.push({ x, r: Math.max(0.4, rFn(x) - wall), nx: 0, nr: 1 });
+  }
+  const g2 = pushRevolved(innerStations, true);
+  geo.addGroup(g2.start, g2.count, 2);
+
+  const g3Start = idx.length;
+  const rBody0 = outerStations[0].r;
+  const rBody1 = outerStations[outerStations.length - 1].r;
+  pushRevolved(
+    [
+      { x: xStart, r: rLand0, nx: -slopeSin, nr: slopeCos },
+      { x: xBody0, r: rBody0, nx: -slopeSin, nr: slopeCos }
+    ],
+    false
+  );
+  pushRevolved(
+    [
+      { x: xBody1, r: rBody1, nx: slopeSin, nr: slopeCos },
+      { x: xEnd, r: rLand1, nx: slopeSin, nr: slopeCos }
+    ],
+    false
+  );
+  geo.addGroup(g3Start, idx.length - g3Start, 3);
+
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+

@@ -929,3 +929,218 @@ body {
 .vp-warn.show {
   display: block;
 }
+
+/* =========================================================================
+   МОДУЛЬ: w-reducer-cut (Порізка переходу) — 1-в-1 із еталона
+   ========================================================================= */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cut-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.cut-edge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.cut-center-btn {
+  background: transparent;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #4aa3ff;
+  padding: 3px 10px;
+  line-height: 1.1;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.16s, border-color 0.16s, box-shadow 0.16s, color 0.16s;
+}
+.cut-center-btn:active {
+  background: rgba(74, 163, 255, 0.14);
+}
+.cut-center-btn.snapped {
+  color: #fde047;
+  background: rgba(244, 188, 20, 0.16);
+  border-color: rgba(250, 204, 21, 0.65);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.30);
+}
+
+.snap-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  color: #0b1120;
+  letter-spacing: 0.2px;
+  display: none;
+}
+.cut-center-btn.snapped .snap-badge {
+  display: inline-block;
+}
+
+.slider-ticks-layer {
+  position: absolute;
+  left: 17px;
+  right: 17px;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.std-tick {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 1.5px;
+  height: 8px;
+  border-radius: 1px;
+  background: rgba(100, 116, 139, 0.58);
+}
+.std-tick.active {
+  background: rgba(59, 130, 246, 0.9);
+  height: 11px;
+  width: 2px;
+}
+
+.snap-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: 22px;
+}
+.snap-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-chip {
+  border: 1px solid #2c3e59;
+  background: #0d1624;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.snap-chip.active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  border-color: #fef08a;
+  color: #0b1120;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.42);
+}
+
+.legend-item.pickable {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 2px 6px 2px 4px;
+  margin-left: -4px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+.legend-item.pickable.kept {
+  background: rgba(244, 188, 20, 0.13);
+  border-color: rgba(244, 188, 20, 0.42);
+  color: #f8fafc !important;
+}
+
+.leg-pill {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  text-transform: uppercase;
+}
+.leg-pill.gold {
+  background: rgba(250, 204, 21, 0.22);
+  color: #fde047;
+}
+.leg-pill.blue {
+  background: rgba(56, 189, 248, 0.18);
+  color: #93c5fd;
+}
+
+.vp-note {
+  position: relative;
+  z-index: 10;
+  padding: 4px 10px 7px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(148, 163, 184, 0.56);
+  pointer-events: none;
+}
+
+.qd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.qd-btn {
+  border-radius: 8px;
+  border: 1px solid #354965;
+  background: #1b283b;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 4px;
+  cursor: pointer;
+}
+.qd-btn:active {
+  background: #facc15;
+  color: #0b1120;
+}
+
+/* Компактний перемикач підрежимів (α, H | A, H) всередині колонки вводу */
+.mode-switch-pills {
+  display: flex;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--border-panel);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.mode-switch-pill {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 5px 3px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mode-switch-pill.active {
+  background: var(--accent-blue);
+  color: #ffffff;
+}

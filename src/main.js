@@ -14,8 +14,17 @@ import { createSettingsModal } from "./ui/settingsModal.js";
 import { createProjectsModal } from "./ui/projectsModal.js";
 
 import { homeScreenModule } from "./tools/homeScreen.js";
-import { wStypeModule } from "./tools/wStypeTool.js";
 import { wElbowModule } from "./tools/wElbowTool.js";
+import { wReducerCutModule } from "./tools/wReducerCutTool.js";
+import { wStypeModule } from "./tools/wStypeTool.js";
+import {
+  wS0Module,
+  wS0Z90Module,
+  wSpoolAlphaModule,
+  wSpoolAHModule,
+  wTurn90AlphaModule,
+  wTurn90AHModule
+} from "./tools/welded2dOffsetsTool.js";
 
 async function boot() {
   await hydrateGlobalState();
@@ -40,10 +49,17 @@ async function boot() {
     projectsModal
   });
 
-  // Реєстр екранів та затверджених модулів
+  // Реєстр екранів та затверджених модулів (v0.2: 9 активних модулів)
   registerModule(homeScreenModule);
-  registerModule(wStypeModule);
   registerModule(wElbowModule);
+  registerModule(wReducerCutModule);
+  registerModule(wStypeModule);
+  registerModule(wS0Module);
+  registerModule(wS0Z90Module);
+  registerModule(wSpoolAlphaModule);
+  registerModule(wSpoolAHModule);
+  registerModule(wTurn90AlphaModule);
+  registerModule(wTurn90AHModule);
 
   navigate("home");
 }

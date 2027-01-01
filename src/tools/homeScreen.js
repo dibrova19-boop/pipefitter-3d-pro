@@ -7,19 +7,22 @@ import { getGlobalState, subscribeGlobalState } from "../core/state.js";
 
 const MENU_SECTIONS = [
   {
-    title: "Порізка фітингів",
+    title: "Порізка фітингів (2)",
     items: [
       { id: "w-elbow", title: "Порізка відводу", desc: "Дуги 0–90°, фаски 37.5°, 3D / 2D", tag: "v0.1" },
-      { id: "w-reducer-cut", title: "Порізка переходу", desc: "Концентричний / ексцентричний зріз", tag: "v0.2" }
+      { id: "w-reducer-cut", title: "Порізка переходу", desc: "Магнітний зріз DN, коло O, 3D / 2D", tag: "v0.2" }
     ]
   },
   {
-    title: "Обводи 2D (Зварні)",
+    title: "Обводи 2D — Зварні (7)",
     items: [
       { id: "w-stype", title: "Котушка + 90° у +Z", desc: "Відвід α° + котушка P + 90° у +Z", tag: "v0.1" },
-      { id: "w-s0", title: "S-обвід впритул (S=0)", desc: "Два відводи без котушки", tag: "v0.2" },
-      { id: "w-spool-alpha", title: "S-обвід із котушкою (α, H / A, H)", desc: "Паралельний зварний обвід", tag: "v0.2" },
-      { id: "w-turn90-alpha", title: "Поворот 90° (α, H / A, H)", desc: "Поворот 90° з котушкою", tag: "v0.2" }
+      { id: "w-s0", title: "S-обвід впритул (S=0)", desc: "Два відводи без котушки (H ≤ 2R)", tag: "v0.2" },
+      { id: "w-s0-z90", title: "S=0 + 90° у +Z", desc: "Відвід α° впритул до 90° у +Z", tag: "v0.2" },
+      { id: "w-spool-alpha", title: "S-обвід із котушкою (α, H)", desc: "Паралельний обвід за кутом α° і H", tag: "v0.2" },
+      { id: "w-spool-ah", title: "S-обвід із котушкою (A, H)", desc: "Паралельний обвід за габаритами A, H", tag: "v0.2" },
+      { id: "w-turn90-alpha", title: "Поворот 90° (α, H)", desc: "Два підрізні відводи α° + β° з котушкою", tag: "v0.2" },
+      { id: "w-turn90-ah", title: "Поворот 90° (A, H)", desc: "Поворот 90° за габаритами A та H", tag: "v0.2" }
     ]
   },
   {
