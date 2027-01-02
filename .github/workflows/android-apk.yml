@@ -6,6 +6,9 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   android-apk:
     runs-on: ubuntu-latest
@@ -41,8 +44,31 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Upload PipeFitter 3D Pro APK
+      - name: Prepare raw APK for GitHub Releases (Obtainium)
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk PipeFitter-3D-Pro-dev.apk
+
+      - name: Upload PipeFitter 3D Pro APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: PipeFitter-3D-Pro-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: PipeFitter-3D-Pro-dev.apk
+
+      - name: Publish raw APK to GitHub Releases (dev-latest, no ZIP)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          git tag -f dev-latest HEAD
+          git push -f origin dev-latest
+          if gh release view dev-latest >/dev/null 2>&1; then
+            gh release upload dev-latest PipeFitter-3D-Pro-dev.apk --clobber
+            gh release edit dev-latest \
+              --title "PipeFitter 3D Pro (dev-latest · ${SHORT_SHA})" \
+              --notes "Автоматична збірка з main (${SHORT_SHA}): ${COMMIT_MSG}. Підтримує 1-клік оновлення через Obtainium."
+          else
+            gh release create dev-latest PipeFitter-3D-Pro-dev.apk \
+              --title "PipeFitter 3D Pro (dev-latest · ${SHORT_SHA})" \
+              --notes "Автоматична збірка з main (${SHORT_SHA}): ${COMMIT_MSG}. Підтримує 1-клік оновлення через Obtainium." \
+              --prerelease
+          fi

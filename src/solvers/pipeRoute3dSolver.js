@@ -155,15 +155,40 @@ export function computeYBC(Q, clr, gap = 0, isWeld = false) {
     segDirs.push(l > 1e-6 ? vScale(dv, 1 / l) : [1, 0, 0]);
   }
   const bends = [];
+  const reversalWarnings = [];
   let prevPlaneN = null;
   for (let k = 1; k < n - 1; k++) {
     const t1 = segDirs[k - 1];
     const t2 = segDirs[k];
     const C = deg(Math.acos(clamp(vDot(t1, t2), -1, 1)));
     if (C < 0.5) continue;
-    const sb = clr * Math.tan(rad(C) * 0.5);
-    const ba = clr * rad(C);
-    const planeN = vNorm(vCross(t1, t2));
+
+    let effC = C;
+    let isReversal = false;
+    if (C >= 175) {
+      isReversal = true;
+      effC = 174;
+      reversalWarnings.push({
+        k,
+        segIdx: k,
+        angleDeg: +C.toFixed(1),
+        msg: `Розворот на ${C.toFixed(0)}° у вузлі #${k + 1}: неможливий згин впритул (обмежено для безпеки)`
+      });
+    }
+
+    const rawSb = clr * Math.tan(rad(effC) * 0.5);
+    const maxSafeSb = Math.max(0, Math.min(segLens[k - 1] || 0, segLens[k] || 0) * 0.45);
+    const sb = isReversal ? Math.min(rawSb, maxSafeSb) : rawSb;
+    const ba = clr * rad(effC);
+
+    const cr = vCross(t1, t2);
+    let planeN;
+    if (vLen(cr) > 1e-6) {
+      planeN = vNorm(cr);
+    } else {
+      const fallbackRef = Math.abs(t1[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      planeN = vNorm(vCross(t1, fallbackRef));
+    }
     let B = 0;
     if (prevPlaneN) {
       const cosB = clamp(vDot(prevPlaneN, planeN), -1, 1);
@@ -171,7 +196,7 @@ export function computeYBC(Q, clr, gap = 0, isWeld = false) {
       B = deg(Math.atan2(sinB, cosB));
     }
     prevPlaneN = planeN;
-    bends.push({ k, idx: bends.length + 1, C, B, SB: sb, BA: ba, planeN });
+    bends.push({ k, idx: bends.length + 1, C, effC, isReversal, B, SB: sb, BA: ba, planeN });
   }
 
   const spools = [];
@@ -185,10 +210,12 @@ export function computeYBC(Q, clr, gap = 0, isWeld = false) {
     totalGain += 2 * b.SB - b.BA;
   });
 
-  const cutLen = theoreticalLen - totalGain;
+  const rawCutLen = theoreticalLen - totalGain;
+  const cutLen = Number.isFinite(rawCutLen) ? Math.max(0, rawCutLen) : Math.max(0, theoreticalLen);
   for (let i = 0; i < segLens.length; i++) {
     const gSub = isWeld ? ((i > 0 && sbAt[i] > 0 ? gap : 0) + (i < n - 2 && sbAt[i + 1] > 0 ? gap : 0)) : 0;
-    spools.push(Math.max(0, segLens[i] - sbAt[i] - sbAt[i + 1] - gSub));
+    const sp = segLens[i] - sbAt[i] - sbAt[i + 1] - gSub;
+    spools.push(Number.isFinite(sp) ? Math.max(0, sp) : 0);
   }
 
   let M = 0;
@@ -207,9 +234,10 @@ export function computeYBC(Q, clr, gap = 0, isWeld = false) {
     spools,
     theoreticalLen,
     cutLen,
-    totalGain,
+    totalGain: Number.isFinite(totalGain) ? totalGain : 0,
     endStraight: spools[spools.length - 1] || 0,
-    sbAt
+    sbAt,
+    reversalWarnings
   };
 }
 
@@ -847,6 +875,7 @@ export function solveRouteBundle(state) {
   sol.inversion = validateBundleInversion(sol, state);
   sol.collisions = detectBundleCollisions(sol, state.od);
   sol.corridorCheck = evaluateCorridor(sol, state.corridor);
+  sol.reversalWarnings = (tubes[0] && tubes[0].ybc && tubes[0].ybc.reversalWarnings) || [];
 
   return sol;
 }

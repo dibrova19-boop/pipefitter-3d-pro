@@ -44,7 +44,7 @@ function addCylSegment(parent, p1, p2, radius, mat, userData) {
   const v2 = new THREE.Vector3(...p2);
   const len = v1.distanceTo(v2);
   if (len < 0.4) return null;
-  const geo = new THREE.CylinderGeometry(radius, radius, len, 18, 1, false);
+  const geo = new THREE.CylinderGeometry(radius, radius, len, 24, 1, true);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.copy(v1).add(v2).multiplyScalar(0.5);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
@@ -53,10 +53,36 @@ function addCylSegment(parent, p1, p2, radius, mat, userData) {
   return mesh;
 }
 
+function addPipeEndCap(parent, pos, outDir, oR, wall, rimMat, boreMat) {
+  const iR = Math.max(1.2, oR - Math.max(1.5, Math.min(wall || 2.5, oR * 0.35)));
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...outDir).normalize());
+  const rim = new THREE.Mesh(new THREE.RingGeometry(iR, oR, 24), rimMat);
+  rim.position.set(...pos);
+  rim.quaternion.copy(q);
+  parent.add(rim);
+  const bore = new THREE.Mesh(new THREE.CircleGeometry(iR * 0.99, 24), boreMat);
+  bore.position.set(...pos);
+  bore.quaternion.copy(q);
+  parent.add(bore);
+}
+
+function addGroupMarkerRing(parent, p1, p2, oR, ringMat) {
+  const v1 = new THREE.Vector3(...p1);
+  const v2 = new THREE.Vector3(...p2);
+  const len = v1.distanceTo(v2);
+  if (len < 16) return;
+  const dir = v2.clone().sub(v1).normalize();
+  const offset = Math.min(len * 0.25, Math.max(18, oR * 2.2));
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(oR * 1.07, oR * 1.07, Math.max(5, oR * 0.45), 24), ringMat);
+  ring.position.copy(v1).addScaledVector(dir, offset);
+  ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  parent.add(ring);
+}
+
 function addArcTube(parent, pts, radius, mat, userData) {
   if (!pts || pts.length < 2) return null;
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
-  const geo = new THREE.TubeGeometry(curve, Math.max(10, pts.length * 2), radius, 16, false);
+  const geo = new THREE.TubeGeometry(curve, Math.max(12, pts.length * 2), radius, 22, false);
   const mesh = new THREE.Mesh(geo, mat);
   if (userData) Object.assign(mesh.userData, userData);
   parent.add(mesh);
@@ -232,13 +258,15 @@ export const pipeRoute3dModule = {
       const oR = Math.max(6, S.od * 0.5);
       const op = S.xray ? 0.34 : 1.0;
 
-      const mSteel = mkMat("#cbd5e1", op);
-      const mAnchor = mkMat("#f59e0b", op);
-      const mBlue = mkMat("#1a7ae8", op);
-      const mDim = mkMat("#334155", S.xray ? 0.2 : 0.45);
-      const mGold = mkMat("#f5b041", 1);
+      const mSteel = mkMat("#c2cddb", op);
+      const mSelSteel = mkMat("#dce6f2", op);
+      const mWeldElbow = mkMat("#94a9c2", op);
+      const mDim = mkMat("#334155", S.xray ? 0.18 : 0.40);
+      const mGold = mkMat("#d99b00", 1);
       const mCyan = mkMat("#38bdf8", 1);
-      const mRed = mkMat("#ef4444", 0.9);
+      const mRed = mkMat("#ef4444", 0.92);
+      const mRim = ctx.viewportHost.mats.bevel;
+      const mBore = ctx.viewportHost.mats.bore;
 
       if (inspectorOpen) {
         // Повноекранна 3D «Картка труби» на єдиному viewportHost
@@ -247,19 +275,27 @@ export const pipeRoute3dModule = {
         const view = t.splitCfg ? (t.splitCfg.view || "both") : "both";
         const drawList = sp
           ? view === "p1"
-            ? [{ Q: sp.part1.Qraw, mat: mGold, lbl: "Ч1" }]
+            ? [{ Q: sp.part1.Qraw, mat: mSteel, lbl: "Ч1" }]
             : view === "p2"
-            ? [{ Q: sp.part2.Qraw, mat: mCyan, lbl: "Ч2" }]
-            : [{ Q: sp.part1.Qraw, mat: mGold, lbl: "Ч1" }, { Q: sp.part2.Qraw, mat: mCyan, lbl: "Ч2" }]
+            ? [{ Q: sp.part2.Qraw, mat: mSelSteel, lbl: "Ч2" }]
+            : [{ Q: sp.part1.Qraw, mat: mSteel, lbl: "Ч1" }, { Q: sp.part2.Qraw, mat: mSelSteel, lbl: "Ч2" }]
           : [{ Q: t.Qwork, mat: mSteel, lbl: "" }];
 
         drawList.forEach(part => {
-          const { arcs, effSB } = buildPipeArcs(part.Q, S.clr);
+          const { arcs } = buildPipeArcs(part.Q, S.clr);
           const n = part.Q.length;
           for (let i = 0; i < n - 1; i++) {
             const p1 = arcs[i] ? arcs[i].aEnd : part.Q[i];
             const p2 = arcs[i + 1] ? arcs[i + 1].aStart : part.Q[i + 1];
             addCylSegment(grp, p1, p2, oR, part.mat);
+            if (i === 0) {
+              const d0 = [p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]];
+              addPipeEndCap(grp, p1, d0, oR, S.wall, mRim, mBore);
+            }
+            if (i === n - 2) {
+              const d1 = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]];
+              addPipeEndCap(grp, p2, d1, oR, S.wall, mRim, mBore);
+            }
             if (inspShowLabels) {
               const mid = [(p1[0] + p2[0]) * 0.5, (p1[1] + p2[1]) * 0.5 + oR * 2.2, (p1[2] + p2[2]) * 0.5];
               const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]);
@@ -272,7 +308,7 @@ export const pipeRoute3dModule = {
             }
           }
           for (let k = 1; k < n - 1; k++) {
-            if (arcs[k]) addArcTube(grp, arcs[k].pts, oR, mBlue);
+            if (arcs[k]) addArcTube(grp, arcs[k].pts, oR, S.mode === "WELD" ? mWeldElbow : part.mat);
           }
           if (inspShowLabels) {
             const p0Lbl = makeSpriteLabel(`${part.lbl ? part.lbl + " " : ""}P0`, "#4ade80", Math.max(22, oR * 1.3));
@@ -292,25 +328,57 @@ export const pipeRoute3dModule = {
           }
         }
       } else {
-        // Головна 3D-сцена траси / пачки
+        // Головна 3D-сцена траси / пачки: сатинові металеві труби + порожнисті торці + маркувальні кільця груп
         const badSet = new Set(SOL.inversion.badSegIndices);
         const fitSet = new Set(fitSelectedSegs);
+        const ringMatCache = new Map();
+        const getGroupRingMat = hex => {
+          if (!ringMatCache.has(hex)) {
+            const rm = new THREE.MeshStandardMaterial({ color: hex, metalness: 0.45, roughness: 0.38 });
+            customMats.push(rm);
+            ringMatCache.set(hex, rm);
+          }
+          return ringMatCache.get(hex);
+        };
 
         SOL.tubes.forEach(t => {
           const isSel = t.idx === S.selectedTube;
           if (S.soloMode && !isSel) return;
           const dimThis = S.focusMode && !isSel;
-          const baseMat = dimThis ? mDim : t.isAnchor ? mAnchor : mSteel;
-          const elbowMat = dimThis ? mDim : S.mode === "WELD" ? mBlue : baseMat;
+          const baseMat = dimThis ? mDim : isSel ? mSelSteel : mSteel;
+          const elbowMat = dimThis ? mDim : S.mode === "WELD" ? mWeldElbow : baseMat;
+          const ringMat = getGroupRingMat(t.isAnchor ? "#f5b041" : t.groupColor || "#38bdf8");
 
           const { arcs } = buildPipeArcs(t.Q, S.clr);
           const n = t.Q.length;
           for (let i = 0; i < n - 1; i++) {
             const p1 = arcs[i] ? arcs[i].aEnd : t.Q[i];
             const p2 = arcs[i + 1] ? arcs[i + 1].aStart : t.Q[i + 1];
-            const segMat = fitMode && fitSet.has(i) ? mGold : badSet.has(i) ? mRed : i === S.activeSeg && !dimThis ? mCyan : baseMat;
+            const segMat =
+              fitMode && fitSet.has(i)
+                ? mGold
+                : badSet.has(i)
+                ? mRed
+                : i === S.activeSeg && isSel && !dimThis
+                ? mSelSteel
+                : baseMat;
             const m = addCylSegment(grp, p1, p2, oR, segMat, { tubeIdx: t.idx, segIdx: i });
             if (m) pickables.push(m);
+
+            // Порожнисті торці на початку (P0) та кінці (Pn)
+            if (i === 0) {
+              const d0 = [p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]];
+              addPipeEndCap(grp, p1, d0, oR, S.wall, mRim, mBore);
+              addGroupMarkerRing(grp, p1, p2, oR, ringMat);
+            }
+            if (i === n - 2) {
+              const d1 = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]];
+              addPipeEndCap(grp, p2, d1, oR, S.wall, mRim, mBore);
+            }
+            // Акуратне маркувальне кільце на активному сегменті
+            if (i === S.activeSeg && isSel && !dimThis) {
+              addGroupMarkerRing(grp, p2, p1, oR, mGold);
+            }
           }
           for (let k = 1; k < n - 1; k++) {
             if (arcs[k]) {
@@ -456,6 +524,13 @@ export const pipeRoute3dModule = {
       // Build unified vertical #hud-alerts-stack
       const alertsHtml = [];
       if (!inspectorOpen) {
+        if (SOL.reversalWarnings && SOL.reversalWarnings.length > 0) {
+          alertsHtml.push(`
+            <div class="m5-alert is-warn">
+              <span>⚠️ ${SOL.reversalWarnings[0].msg}</span>
+            </div>
+          `);
+        }
         if (!inv.ok) {
           const listTxt = inv.badSegIndices.map(i => `#${i + 1}`).join(", ");
           alertsHtml.push(`
@@ -567,33 +642,33 @@ export const pipeRoute3dModule = {
           </div>
         `;
       } else {
-        // Normal 3-Tab Bottom Dock with Android Pill Handle
+        // Еталонний нижній пульт: #dock-handle зверху → контент вкладки → вкладки 1. Траса | 2. Габарити | 3. Крій у самому низу
         let tabBody = "";
         if (S.activeTab === "route") {
           tabBody = `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-              <div class="ref-seg-toggle">
-                <button class="ref-seg-btn ${S.mode === "BEND" ? "active" : ""}" data-mode="BEND">Гнуття</button>
-                <button class="ref-seg-btn ${S.mode === "WELD" ? "active" : ""}" data-mode="WELD">Відводи</button>
-              </div>
-              <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-dim)">Ø${S.od} · R${S.clr} · ${SOL.M}×${SOL.N}</span>
-              <button class="m5-mini-btn" style="height:26px;padding:0 7px" data-add-seg>+ Сегм.</button>
-            </div>
-            <div class="m5-seg-strip">
-              ${S.segments.map((sg, i) => `<button class="m5-seg-chip ${i === S.activeSeg ? "active" : ""} ${inv.badSegIndices.includes(i) ? "is-bad" : ""}" data-sel-seg="${i}">#${i + 1} ${DIR_META[sg.dir].arr}${sg.len}</button>`).join("")}
-            </div>
-            <div class="m5-dir-row">
+            <div class="m5-dir-row-6">
               ${DIR_ORDER.map(d => {
                 const m = DIR_META[d];
-                return `<button class="m5-dir-btn ${curSeg.dir === d ? "active" : ""}" data-dir="${d}" style="border-color:${m.col};color:${m.col}">${S.showXYZ ? m.xyz : m.arr}</button>`;
+                const isUpDown = d === "+Y" || d === "-Y";
+                const col = isUpDown ? "#4ade80" : m.col;
+                return `<button class="m5-dir-btn-lbl ${curSeg.dir === d ? "active" : ""}" data-dir="${d}" style="--dir-col:${col}">
+                  <span class="m5-dir-arr">${S.showXYZ ? m.xyz : m.arr}</span>
+                  <span class="m5-dir-txt">${m.txt}</span>
+                </button>`;
               }).join("")}
-              <button class="m5-dir-btn" data-toggle-xyz style="font-size:10px;color:var(--text-dim)">${S.showXYZ ? "↑↓" : "XYZ"}</button>
+            </div>
+            <div class="m5-seg-bar">
+              <div class="m5-seg-strip" style="flex:1">
+                ${S.segments.map((sg, i) => `<button class="m5-seg-chip ${i === S.activeSeg ? "active" : ""} ${inv.badSegIndices.includes(i) ? "is-bad" : ""}" data-sel-seg="${i}">#${i + 1} ${DIR_META[sg.dir].arr}${sg.len}</button>`).join("")}
+              </div>
+              <button class="m5-seg-util ${S.showXYZ ? "active" : ""}" data-toggle-xyz title="XYZ / Стрілки">XYZ</button>
+              <button class="m5-seg-util is-del" data-del-seg ${S.segments.length <= 1 ? "disabled" : ""} title="Видалити сегмент">×</button>
             </div>
             <div class="m5-len-row">
-              <button class="m5-mini-btn" data-dlen="-100">−100</button>
+              <button class="m5-mini-btn" data-dlen="-50">−50</button>
               <input type="number" class="m5-num-inp" data-len-inp value="${curSeg.len}" />
-              <button class="m5-mini-btn" data-dlen="100">+100</button>
-              <button class="m5-mini-btn" data-del-seg ${S.segments.length <= 1 ? "disabled" : ""}>⌫</button>
+              <button class="m5-mini-btn" data-dlen="50">+50</button>
+              <button class="m5-mini-btn primary" style="flex:1" data-add-seg>+ Додати</button>
             </div>
           `;
         } else if (S.activeTab === "dims") {
@@ -649,13 +724,13 @@ export const pipeRoute3dModule = {
 
         bottomHtml = `
           <div class="m5-dock ${S.dockCollapsed ? "collapsed" : ""}">
-            <button class="m5-pill-handle" data-toggle-dock aria-label="Згорнути панель"></button>
+            <button class="m5-pill-handle" id="dock-handle" data-toggle-dock aria-label="Згорнути панель"></button>
+            <div class="m5-dock-body" style="display:flex;flex-direction:column;gap:6px">${tabBody}</div>
             <div class="ref-tabs">
               <button class="ref-tab ${S.activeTab === "route" ? "active" : ""}" data-tab="route">1. Траса</button>
               <button class="ref-tab ${S.activeTab === "dims" ? "active" : ""}" data-tab="dims">2. Габарити</button>
               <button class="ref-tab ${S.activeTab === "cut" ? "active" : ""}" data-tab="cut">3. Крій (${SOL.tubes.length})</button>
             </div>
-            <div class="m5-dock-body" style="display:flex;flex-direction:column;gap:6px">${tabBody}</div>
           </div>
         `;
       }
@@ -772,18 +847,33 @@ export const pipeRoute3dModule = {
 
       container.innerHTML = `
         <div class="tool-screen">
-          <div class="top-bar">
-            <button class="back-btn" data-back aria-label="Назад">‹</button>
-            <div class="top-title">3D-траса · Пачка</div>
-            <div class="top-actions">
-              <button class="round-btn" data-proj aria-label="Проєкти" style="font-size:15px">💾</button>
-              <button class="round-btn" data-help aria-label="Довідка">?</button>
+          <div class="m5-top-hdr">
+            <button class="back-btn m5-top-btn" data-back aria-label="Назад">‹</button>
+            <div class="m5-hdr-pills">
+              <div class="ref-seg-toggle m5-mini-seg">
+                <button class="ref-seg-btn ${S.mode === "BEND" ? "active" : ""}" data-mode="BEND">Гнуття</button>
+                <button class="ref-seg-btn ${S.mode === "WELD" ? "active" : ""}" data-mode="WELD">Відводи</button>
+              </div>
+              <div class="ref-seg-toggle m5-mini-seg">
+                <button class="ref-seg-btn ${!S.bundleEnabled ? "active" : ""}" data-bmode="single">1 тр.</button>
+                <button class="ref-seg-btn ${S.bundleEnabled ? "active" : ""}" data-bmode="bundle">Пачка</button>
+              </div>
+            </div>
+            <div class="m5-hdr-acts">
+              <button class="round-btn m5-top-btn" data-proj aria-label="Проєкти" style="font-size:14px">💾</button>
+              <button class="round-btn m5-top-btn" data-settings aria-label="Налаштування" style="font-size:15px">⚙</button>
+              <button class="round-btn m5-top-btn" data-help aria-label="Довідка" style="font-size:14px">?</button>
             </div>
           </div>
 
           <div class="m5-root">
             <div class="m5-vp-area">
               <div class="m5-stage" id="m5-stage"></div>
+              <div class="m5-sub-hud">
+                <button class="m5-hud-chip" data-pick-pipe>Ø${S.od} · R${S.clr} · L${fmt0(selTube ? selTube.ybc.cutLen : 0)}</button>
+                <button class="m5-hud-chip ${S.xray ? "active" : ""}" data-toggle-xray>X-RAY</button>
+                <button class="m5-hud-chip" data-reset-route title="Скинути трасу">↺</button>
+              </div>
               <div class="m5-alerts-stack" id="hud-alerts-stack">${alertsHtml.join("")}</div>
               <div class="m5-axis-box">
                 <canvas class="m5-axis-cv" id="m5-axis-cv" width="136" height="136"></canvas>
@@ -791,8 +881,8 @@ export const pipeRoute3dModule = {
               </div>
               ${
                 showEdgeHandles
-                  ? `<button class="m5-edge-handle left" data-open-drawer="bundle">ПАЧКА ${SOL.M}×${SOL.N}</button>
-                     <button class="m5-edge-handle right" data-open-drawer="angle">КУТ ${curSeg.ang1 || 0}°</button>`
+                  ? `<button class="m5-edge-tab left" data-open-drawer="bundle" aria-label="Пачка">ПАЧКА</button>
+                     <button class="m5-edge-tab right" data-open-drawer="angle" aria-label="Кут">КУТ</button>`
                   : ""
               }
               ${drawerHtml}
@@ -803,7 +893,7 @@ export const pipeRoute3dModule = {
         </div>
       `;
 
-      // Bind top bar
+      // Bind top bar & sub-bar
       container.querySelector("[data-back]").onclick = () => ctx.navigate("home");
       container.querySelector("[data-proj]").onclick = () =>
         ctx.projectsModal.open({
@@ -816,12 +906,44 @@ export const pipeRoute3dModule = {
             }
           }
         });
+      const setBtn = container.querySelector("[data-settings]");
+      if (setBtn) setBtn.onclick = () => ctx.settingsModal.open();
       container.querySelector("[data-help]").onclick = () =>
         ctx.helpModal.open("Модуль №5: 3D-траса · Пачка · Відводи", [
           { t: "Пачка M×N (до 12×12)", d: "Точна 3D-математика Bishop RMF + intersectLines3D, кути опори TL/TR/BL/BR, X-RAY, Фокус, Соло." },
           { t: "2. Габарити та підгін", d: "3D-бокс (+OD), ліміти X/Y/Z + зазор, інтерактивний режим «⤢ Підігнати трасу» тапом по 3D-відрізках із відкатом." },
           { t: "Анти-виворіт та автоподіл", d: "Автовиправлення вивороту внутрішніх труб (⚡ Виправити), 3D-колізії гілок та автоподіл труби на 2 частини з гідравлічною муфтою L_gap." }
         ]);
+
+      container.querySelectorAll("[data-bmode]").forEach(b => {
+        b.onclick = () => {
+          S.bundleEnabled = b.dataset.bmode === "bundle";
+          render();
+        };
+      });
+      const pickPipeBtn = container.querySelector("[data-pick-pipe]");
+      if (pickPipeBtn) {
+        pickPipeBtn.onclick = () =>
+          ctx.pipeDbModal.open({
+            onSelect: item => {
+              if (item && item.od) {
+                S.od = Number(item.od);
+                S.clr = item.r ? Math.round(item.r) : Math.round(S.od * 2);
+                render();
+              }
+            }
+          });
+      }
+      const resetRouteBtn = container.querySelector("[data-reset-route]");
+      if (resetRouteBtn) {
+        resetRouteBtn.onclick = () => {
+          S = createDefaultRouteState();
+          fitBackupSegs = null;
+          fitSelectedSegs = [];
+          drawer = null;
+          render();
+        };
+      }
 
       // Axis sphere clicks
       axisCanvas = container.querySelector("#m5-axis-cv");
@@ -872,9 +994,32 @@ export const pipeRoute3dModule = {
         };
       }
 
-      // Dock controls
-      const dockToggle = container.querySelector("[data-toggle-dock]");
-      if (dockToggle) dockToggle.onclick = () => { S.dockCollapsed = !S.dockCollapsed; render(); };
+      // Dock controls (#dock-handle supports both tap and vertical swipe)
+      const dockToggle = container.querySelector("#dock-handle");
+      if (dockToggle) {
+        let swipeY0 = 0;
+        let swiped = false;
+        dockToggle.addEventListener("pointerdown", e => {
+          swipeY0 = e.clientY;
+          swiped = false;
+        });
+        dockToggle.addEventListener("pointerup", e => {
+          const dy = e.clientY - swipeY0;
+          if (Math.abs(dy) > 18) {
+            swiped = true;
+            S.dockCollapsed = dy > 0;
+            render();
+          }
+        });
+        dockToggle.onclick = () => {
+          if (swiped) {
+            swiped = false;
+            return;
+          }
+          S.dockCollapsed = !S.dockCollapsed;
+          render();
+        };
+      }
 
       container.querySelectorAll("[data-tab]").forEach(b => {
         b.onclick = () => { S.activeTab = b.dataset.tab; S.dockCollapsed = false; drawer = null; render(); };
@@ -999,8 +1144,9 @@ export const pipeRoute3dModule = {
       if (closeDrw) closeDrw.onclick = () => { drawer = null; render(); };
       const tBun = container.querySelector("[data-toggle-bundle]");
       if (tBun) tBun.onclick = () => { S.bundleEnabled = !S.bundleEnabled; render(); };
-      const tXray = container.querySelector("[data-toggle-xray]");
-      if (tXray) tXray.onclick = () => { S.xray = !S.xray; render(); };
+      container.querySelectorAll("[data-toggle-xray]").forEach(btn => {
+        btn.onclick = () => { S.xray = !S.xray; render(); };
+      });
       const tFoc = container.querySelector("[data-toggle-focus]");
       if (tFoc) tFoc.onclick = () => { S.focusMode = !S.focusMode; render(); };
       const tSolo = container.querySelector("[data-toggle-solo]");

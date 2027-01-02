@@ -117,4 +117,21 @@ describe("Stage 6: Module #5 (3D-траса · Пачка труб · Відво
     // Deducted L_gap = 16 mm compared to original uncut length
     expect(split.best.part1.cutLen + split.best.part2.cutLen).toBeCloseTo(t.ybc.cutLen - 16, 0);
   });
+
+  it("180° reversal guard: #2 →500 followed by #3 ←500 clamps safely with warning and zero Infinity/NaN/1e18", () => {
+    const s = createDefaultRouteState();
+    s.segments = [
+      { dir: "+X", len: 500, ang1: 0, ang2: 0 },
+      { dir: "-X", len: 500, ang1: 0, ang2: 0 }
+    ];
+    const sol = solveRouteBundle(s);
+    const t = sol.tubes[0];
+    expect(sol.reversalWarnings.length).toBeGreaterThan(0);
+    expect(sol.reversalWarnings[0].angleDeg).toBeGreaterThanOrEqual(175);
+    expect(Number.isFinite(t.ybc.cutLen)).toBe(true);
+    expect(t.ybc.cutLen).toBeGreaterThan(0);
+    expect(t.ybc.cutLen).toBeLessThan(1e5);
+    expect(Number.isFinite(t.ybc.bends[0].SB)).toBe(true);
+    expect(t.ybc.bends[0].SB).toBeLessThan(500);
+  });
 });

@@ -1,0 +1,19 @@
+{
+  "name": "PipeFitter 3D Pro",
+  "short_name": "PipeFitter 3D",
+  "description": "Суднобудівний 3D CAD-калькулятор трубопроводів, обводів, пачок труб і довідників",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1829",
+  "theme_color": "#0d1829",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
