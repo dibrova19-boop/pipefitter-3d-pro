@@ -1,0 +1,17 @@
+{
+  "appId": "com.pipefitter3d.pro",
+  "appName": "PipeFitter 3D Pro",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0c1421",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}
