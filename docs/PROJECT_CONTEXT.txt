@@ -1,10 +1,10 @@
 =========================================================================
 PIPEFITTER 3D PRO — ЗВЕДЕНИЙ КОНТЕКСТ ПРОЄКТУ (GOOGLE DRIVE SYNC)
 =========================================================================
-Згенеровано: 2027-01-02T09:03:26.078Z
+Згенеровано: 2027-01-02T09:21:06.779Z
 Git гілка:   main
-Останній коміт: 49f5141 Merge feat/v0.4-branches-miter into main
-Git теги:    v0.3-bent-and-rolling, v0.2-offsets-welded, v0.1-shell
+Останній коміт: ed86069 Merge feat/v0.5-shipbuilding-refs into main
+Git теги:    v0.4-branches-miter, v0.3-bent-and-rolling, v0.2-offsets-welded, v0.1-shell
 
 -------------------------------------------------------------------------
 1. АКТУАЛЬНА СТРУКТУРА ФАЙЛІВ
@@ -81,6 +81,10 @@ Git теги:    v0.3-bent-and-rolling, v0.2-offsets-welded, v0.1-shell
 │   │   ├── miterSolver.js
 │   │   ├── offsets2dBent.js
 │   │   ├── offsets2dWelded.js
+│   │   ├── refFlangeData.js
+│   │   ├── refPipesElbowsData.js
+│   │   ├── refTeesReducersData.js
+│   │   ├── refThreadsKeysData.js
 │   │   ├── rolling3dSolver.js
 │   │   ├── wElbowSolver.js
 │   │   ├── wReducerCutSolver.js
@@ -96,6 +100,11 @@ Git теги:    v0.3-bent-and-rolling, v0.2-offsets-welded, v0.1-shell
 │   ├── tools
 │   │   ├── bent2dOffsetsTool.js
 │   │   ├── homeScreen.js
+│   │   ├── refFlangeTool.js
+│   │   ├── refOrbitHelper.js
+│   │   ├── refPipesElbowsTool.js
+│   │   ├── refTeesReducersTool.js
+│   │   ├── refThreadsWrenchesTool.js
 │   │   ├── rolling3dTool.js
 │   │   ├── wBranchElbowTool.js
 │   │   ├── wBranchPipeTool.js
@@ -121,6 +130,7 @@ Git теги:    v0.3-bent-and-rolling, v0.2-offsets-welded, v0.1-shell
 │       ├── offsets2dBent.test.js
 │       ├── offsets2dWelded.test.js
 │       ├── rolling3dSolver.test.js
+│       ├── shipbuildingRefs.test.js
 │       ├── wElbowSolver.test.js
 │       └── wStypeSolver.test.js
 ├── .gitignore
@@ -135,8 +145,8 @@ Git теги:    v0.3-bent-and-rolling, v0.2-offsets-welded, v0.1-shell
 # PipeFitter 3D Pro — Статус проєкту та план етапів
 
 - **Поточна гілка:** `main` (старий код збережено в `legacy-backup`)
-- **Останній стабільний тег:** `v0.4-branches-miter` (25 інтегрованих модулів: 9 зварних 2D + 6 гнутих 2D + 7 просторових 3D Rolling + 3 врізки/сегменти (`w-branch-pipe`, `w-branch-elbow`, `w-miter`) зі спільним офлайн-принтером 1:1 A4/A3 та векторним PDF 1.4 із калібрувальною лінійкою `100.0 мм`; `Vitest` 27/27 PASS; `360×800` перевірено)
-- **Наступний етап:** **ЕТАП 5 (`v0.5-shipbuilding-refs`)** — інтеграція суднобудівних довідників: Фланцевий вузол (`ref-flange`), Труби/Відводи/Заглушки (`ref-pipes-elbows`), Трійники/Переходи (`ref-tees-reducers`), Різьби та ключі (`ref-threads-wrenches`).
+- **Останній стабільний тег:** `v0.5-shipbuilding-refs` (29/30 інтегрованих модулів: +4 суднобудівні довідники `ref-flange`, `ref-pipes-elbows`, `ref-tees-reducers`, `ref-threads-wrenches` із 3D/2D на єдиному `viewportHost`, без «Опалення»; `Vitest` 32/32 PASS; `360×800` QA PASS)
+- **Наступний етап:** **ЕТАП 6 (`v0.6-module5`)** — інтеграція **Модуля №5** (`pipe-route-3d`: 3D-траса · Пачка труб · Відводи) + реалізація всіх 3 незавершених блоків ТЗ §5.Б (`2. Габарити` 3D-бокс/коридор/тап-підгін + відкат, валідація вивороту `9×8`/`12×12` + 3D-колізії гілок, автоподіл при `minY < 0` + модалка гідравлічної муфти `L_gap` + 3D-модель муфти).
 
 ---
 
@@ -149,7 +159,7 @@ Git теги:    v0.3-bent-and-rolling, v0.2-offsets-welded, v0.1-shell
 | **Етап 2 (`v0.2-offsets-welded`)** | Інтеграція решти зварних 2D-модулів: `w-reducer-cut`, `w-s0`, `w-s0-z90`, `w-spool-alpha`, `w-spool-ah`, `w-turn90-alpha`, `w-turn90-ah` + повне покриття `Vitest` | Усі 9 базових/зварних 2D-модулів працюють на `viewportHost` + `calcLayout`, `Vitest` 11/11 PASS, тег `v0.2-offsets-welded` | **Виконано (`v0.2-offsets-welded`)** |
 | **Етап 3 (`v0.3-bent-and-rolling`)** | Інтеграція 6 гнутих 2D-обводів (`b-spool-*`, `b-z90-*`, `b-turn90-*`) та всіх 7 просторових 3D Rolling (`w-roll-par-*`, `w-roll-up-*`, `w-roll-side-*`, `b-roll-par-alpha`) + контрольні тести `Vitest` | Усі 13 модулів із `fitOrthoToPoints` і 3D-кубом `A×H×B`, контрольні точки DN200/DN100 PASS (`Vitest` 21/21), `360×800` QA PASS, тег `v0.3-bent-and-rolling` | **Виконано (`v0.3-bent-and-rolling`)** |
 | **Етап 4 (`v0.4-branches-miter`)** | Інтеграція врізок і сегментного відводу (`w-branch-pipe`, `w-branch-elbow`, `w-miter`) + спільний генератор розгорток і друку 1:1 A4/A3 (`100.0 мм` лінійка, офлайн PDF 1.4) | Коректні 3D-перетини, V-фаски 37.5°, друк 1:1, `Vitest` 27/27 PASS, `360×800` QA PASS, тег `v0.4-branches-miter` | **Виконано (`v0.4-branches-miter`)** |
-| **Етап 5 (`v0.5-shipbuilding-refs`)** | Інтеграція суднобудівних довідників: Фланцевий вузол (`ref-flange`), Труби/Відводи/Заглушки (`ref-pipes-elbows`), Трійники/Переходи (`ref-tees-reducers`), Різьби та ключі (`ref-threads-wrenches`) | 3D-моделі + SVG-розміри + суднобудівна база без «Опалення», тег `v0.5-shipbuilding-refs` | Очікує |
+| **Етап 5 (`v0.5-shipbuilding-refs`)** | Інтеграція суднобудівних довідників: Фланцевий вузол (`ref-flange`), Труби/Відводи/Заглушки (`ref-pipes-elbows`), Трійники/Переходи (`ref-tees-reducers`), Різьби та ключі (`ref-threads-wrenches`) | 3D-моделі + 2D SVG + суднобудівна база без «Опалення», `Vitest` 32/32 PASS, `360×800` QA PASS, тег `v0.5-shipbuilding-refs` | **Виконано (`v0.5-shipbuilding-refs`)** |
 | **Етап 6 (`v0.6-module5`)** | Інтеграція **Модуля №5** (3D-траса · Пачка · Відводи) + реалізація всіх 3 незавершених блоків ТЗ §5.Б: (1) `2. Габарити` (`👁 3D-бокс`, коридор, `⤢ Підігнати трасу` тапом по 3D + `↺ Відкатити`), (2) валідація вивороту внутрішніх труб (`⚡ Виправити`) + 3D-колізії гілок (`AABB -> dist < OD`), (3) автоподіл труби при `minY < 0` + модалка гідравлічної муфти `L_gap` + 3D-модель муфти + `Обидві / Ч1 / Ч2` | Інженерні тести пачки `9×8`, підгін (`StepAudit < 0.01 мм`), автоподіл з обох боків PASS, `360×800` перевірка, тег `v0.6-module5` | Очікує |
 | **Етап 7 (`v0.7-capacitor-android`)** | Ініціалізація `Capacitor 8` (`@capacitor/core@^8.6.1`), конфігурація Android 16 (API 36), edge-to-edge, офлайн-аудит і фінальна збірка | Чистий `npm run build` + `cap sync android`, фінальний тег `v0.7-capacitor-android` | Очікує |
 
@@ -388,10 +398,10 @@ pipefitter-3d-pro/
 
 | № | ID модуля | Назва | Файл у `_legacy_prototypes/` | Склад | Статус у `src/` |
 |---|---|---|---|---|---|
-| 26 | `ref-flange` | Фланцевий вузол | `PipeFitter_3D_Pro_—_Фланцевий_вузол.html` | Фланці `EN 1092-1 / ASME B16.5 / ГОСТ`, болти, порядок затяжки, моменти, друк/схема, 3D-вузол | Заплановано (`v0.5`) |
-| 27 | `ref-pipes-elbows` | Труби · Відводи · Заглушки | `PipeFitter_3D_Pro_—_Труби_·_Відводи_·_Заглушки.html` | Суднобудівний довідник (без розділів опалення): труби, відводи 90°, гідравлічні згини, заглушки + 3D + SVG-виноски | Заплановано (`v0.5`) |
-| 28 | `ref-tees-reducers` | Трійники · Переходи | `PipeFitter_3D_Pro_—_Трійники_·_Переходи.html` | Трійники рівнопрохідні/перехідні, переходи конц./ексц. + 3D + SVG-виноски | Заплановано (`v0.5`) |
-| 29 | `ref-threads-wrenches` | Різьби та ключі | `PipeFitter_3D_Pro_—_Різьби_та_ключі.html` | Метричні, трубні (G/BSP/NPT), розміри під ключ, профіль різьби у 3D | Заплановано (`v0.5`) |
+| 26 | `ref-flange` | Фланцевий вузол | `PipeFitter_3D_Pro_—_Фланцевий_вузол.html` | Фланці `EN 1092-1 / ASME B16.5 / ГОСТ / DIN 86037`, юбки/бортшайби, зіркова затяжка ASME PCC-1, моменти VDI 2230, прокладки/болти, 3D/2D | **Інтегровано** (`v0.5`) |
+| 27 | `ref-pipes-elbows` | Труби · Відводи · Заглушки | `PipeFitter_3D_Pro_—_Труби_·_Відводи_·_Заглушки.html` | Суднобудівний довідник (без розділів опалення): труби DN10–1400, відводи 90°, гідравліка DIN 2353, заглушки + 3D/2D | **Інтегровано** (`v0.5`) |
+| 28 | `ref-tees-reducers` | Трійники · Переходи | `PipeFitter_3D_Pro_—_Трійники_·_Переходи.html` | Трійники рівнопрохідні/перехідні, переходи конц./ексц. + 3D/2D + чесні попередження стандартів | **Інтегровано** (`v0.5`) |
+| 29 | `ref-threads-wrenches` | Різьби та ключі | `PipeFitter_3D_Pro_—_Різьби_та_ключі.html` | Метричні `M/MF`, трубні `G/R`, `NPT`, дюймові `UNC/UNF`, розміри під ключ (ISO/DIN/HV/Інбус) + 3D/2D | **Інтегровано** (`v0.5`) |
 
 ---
 
