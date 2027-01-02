@@ -69,9 +69,10 @@
 }
 
 :root[data-theme="light"] .round-btn,
-:root[data-theme="sunlight"] .round-btn {
+:root[data-theme="sunlight"] .round-btn,
+:root[data-theme="light"] .back-btn,
+:root[data-theme="sunlight"] .back-btn {
   background: var(--btn-surface);
-  border-color: var(--btn-border);
   color: var(--btn-text);
 }
 
@@ -80,26 +81,17 @@
   color: var(--text-muted);
 }
 
-:root[data-theme="light"] .home-tile,
-:root[data-theme="sunlight"] .home-tile {
+:root[data-theme="light"] .cad-tile,
+:root[data-theme="sunlight"] .cad-tile {
   background: var(--tile-bg);
-  border-color: var(--tile-border);
   color: var(--text-main);
 }
 
-:root[data-theme="light"] .home-tile-title,
-:root[data-theme="sunlight"] .home-tile-title,
+:root[data-theme="light"] .cad-tile-title,
+:root[data-theme="sunlight"] .cad-tile-title,
 :root[data-theme="light"] .home-brand-title,
 :root[data-theme="sunlight"] .home-brand-title {
   color: var(--text-main);
-}
-
-:root[data-theme="sunlight"] .home-tile,
-:root[data-theme="sunlight"] .home-header,
-:root[data-theme="sunlight"] .ctrl-card,
-:root[data-theme="sunlight"] .preview-card,
-:root[data-theme="sunlight"] .round-btn {
-  border-width: 2px;
 }
 
 /* ── GLOVE MODE (56px зони натискання) ── */

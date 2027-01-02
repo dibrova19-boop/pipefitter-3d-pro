@@ -1,37 +1,54 @@
 import * as THREE from "three";
 import { collectCloudPoints } from "../cad/viewportHost.js";
+import { createRefMetalMaterial } from "../cad/satinMaterial.js";
 
 /**
- * Спільний хелпер для 3D-в'юпортів суднобудівних довідників (Етап 5).
+ * Спільний хелпер для 3D-в'юпортів суднобудівних довідників.
  * Використовує єдиний WebGLRenderer у viewportHost, renderOnDemand, drag-орбіту та 2× тап скидання.
  */
-export function mountRefViewport(viewportHost, stageEl, buildGroupFn, { yaw: initYaw = -0.52, pitch: initPitch = 0.34, pad = 1.14 } = {}) {
+export function mountRefViewport(viewportHost, stageEl, buildGroupFn, { yaw: initYaw = -0.52, pitch: initPitch = 0.34, pad = 1.14, fixedOrtho = false } = {}) {
   if (!viewportHost || !stageEl) return () => {};
 
   viewportHost.attach(stageEl);
 
   const customMats = [];
+  const makeMetalMat = matId => {
+    const m = createRefMetalMaterial(matId, viewportHost.satin, 200);
+    customMats.push(m);
+    return m;
+  };
   const makeTintedMat = hexColor => {
-    const m = viewportHost.mats.elbowBot.clone();
+    const m = viewportHost.mats.pipe.clone();
     m.color.set(hexColor);
     customMats.push(m);
     return m;
   };
 
-  const built = buildGroupFn({ mats: viewportHost.mats, makeTintedMat });
+  const built = buildGroupFn({
+    mats: viewportHost.mats,
+    satin: viewportHost.satin,
+    makeMetalMat,
+    makeTintedMat,
+    registerMat: m => {
+      if (m) customMats.push(m);
+      return m;
+    }
+  });
   if (built) {
     built.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(built);
     const center = box.getCenter(new THREE.Vector3());
-    built.position.sub(center);
+    if (!fixedOrtho) {
+      built.position.sub(center);
+    }
     viewportHost.group.add(built);
 
     const size = box.getSize(new THREE.Vector3());
     const span = Math.max(size.x, size.y, size.z, 40);
     viewportHost.setBumpScaleForSpan(span);
-    const mainBump = Math.max(0.06, 0.0032 * span);
+    const mainBump = Math.max(0.05, 0.0028 * span);
     customMats.forEach(m => {
-      m.bumpScale = mainBump;
+      if (m && "bumpScale" in m && m.bumpMap) m.bumpScale = mainBump;
     });
   }
 

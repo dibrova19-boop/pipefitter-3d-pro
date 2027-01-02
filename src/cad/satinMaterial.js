@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { clamp } from "../data/pipeDatabase.js";
 
 /**
@@ -110,39 +111,15 @@ export function createSatinMetalTextures(maxAniso = 4, repeatU = 1.6, repeatV = 
 }
 
 /**
- * М'яка розсіяна студійна envMap (equirectangular -> PMREM).
+ * Єдиний офлайн PMREMGenerator + RoomEnvironment (сумісно з renderOnDemand).
+ * Забезпечує реалістичні металеві бліки на сатиновій сталі, фасках 37,5° і різьбах.
  */
 export function createStudioEnvironment(renderer) {
   try {
-    const envCanvas = document.createElement("canvas");
-    envCanvas.width = 512;
-    envCanvas.height = 256;
-    const ctx = envCanvas.getContext("2d");
-
-    const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, "#1c2636");
-    grad.addColorStop(0.22, "#46566c");
-    grad.addColorStop(0.36, "#b4c0cf");
-    grad.addColorStop(0.50, "#607085");
-    grad.addColorStop(0.68, "#8c9bb0");
-    grad.addColorStop(0.84, "#364457");
-    grad.addColorStop(1.0, "#161e2b");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 256);
-
-    ctx.fillStyle = "rgba(226,232,240,0.42)";
-    ctx.fillRect(0, 54, 512, 28);
-    ctx.fillStyle = "rgba(186,214,240,0.28)";
-    ctx.fillRect(0, 142, 512, 22);
-
-    const envTex = new THREE.CanvasTexture(envCanvas);
-    envTex.mapping = THREE.EquirectangularReflectionMapping;
-    envTex.colorSpace = THREE.SRGBColorSpace;
-
     const pmrem = new THREE.PMREMGenerator(renderer);
-    pmrem.compileEquirectangularShader();
-    const renderTarget = pmrem.fromEquirectangular(envTex);
-    envTex.dispose();
+    const roomEnv = new RoomEnvironment();
+    const renderTarget = pmrem.fromScene(roomEnv, 0.04);
+    roomEnv.dispose();
     pmrem.dispose();
 
     return {
@@ -157,28 +134,21 @@ export function createStudioEnvironment(renderer) {
 }
 
 /**
- * Єдине студійне освітлення (Unified Studio Lighting Direction):
- * - Hemisphere (0xf1f5f9, 0x1e293b, 0.90)
- * - Key (0xf8fafc, 1.08) from top-left-front (-0.38, +0.53, +0.76)
- * - Fill (0xcbd5e1, 0.58) from right-front (+0.66, +0.25, +0.71)
- * - Rim (0xfef3c7, 0.34) from bottom-right-front (+0.35, -0.74, +0.57)
+ * Єдине студійне освітлення під RoomEnvironment (чистий сатиновий метал без засвіту).
  */
 export function addStudioLights(scene, radius = 1200) {
-  // Компенсація фізичного освітлення Three.js r155+ для 1:1 відповідності експозиції r128
-  const LIGHT_MULT = 2.6;
-
-  const hemi = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.90 * LIGHT_MULT);
+  const hemi = new THREE.HemisphereLight(0xe2ecf8, 0x162032, 0.95);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xf8fafc, 1.08 * LIGHT_MULT);
+  const key = new THREE.DirectionalLight(0xffffff, 1.55);
   key.position.set(-0.38 * radius, 0.53 * radius, 0.76 * radius);
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0xcbd5e1, 0.58 * LIGHT_MULT);
+  const fill = new THREE.DirectionalLight(0xcbd5e1, 0.80);
   fill.position.set(0.66 * radius, 0.25 * radius, 0.71 * radius);
   scene.add(fill);
 
-  const rim = new THREE.DirectionalLight(0xfef3c7, 0.34 * LIGHT_MULT);
+  const rim = new THREE.DirectionalLight(0x93c5fd, 0.52);
   rim.position.set(0.35 * radius, -0.74 * radius, 0.57 * radius);
   scene.add(rim);
 
@@ -186,71 +156,103 @@ export function addStudioLights(scene, radius = 1200) {
 }
 
 /**
- * Фабрика затверджених суцільних металевих матеріалів UA зі масштабованим bumpScale.
- * Відповідає Anti-Frankenstein Unification Contract.
+ * Реальні металеві пресети суднобудівних сплавів для баз даних (без кислотного пластику).
+ */
+export const REF_METAL_PRESETS = {
+  STEEL:  { color: 0xb8c4d2, metalness: 0.80, roughness: 0.30, envMapIntensity: 0.95 },
+  CS:     { color: 0xb8c4d2, metalness: 0.80, roughness: 0.30, envMapIntensity: 0.95 },
+  INOX:   { color: 0xd8e2ec, metalness: 0.86, roughness: 0.24, envMapIntensity: 1.08 },
+  SS:     { color: 0xd8e2ec, metalness: 0.86, roughness: 0.24, envMapIntensity: 1.08 },
+  DUPLEX: { color: 0xbecbd9, metalness: 0.85, roughness: 0.26, envMapIntensity: 1.02 },
+  CUNI:   { color: 0xc99a7c, metalness: 0.82, roughness: 0.28, envMapIntensity: 0.98 },
+  COPPER: { color: 0xc8704e, metalness: 0.84, roughness: 0.26, envMapIntensity: 1.02 },
+  ALUM:   { color: 0xd0d8e0, metalness: 0.76, roughness: 0.34, envMapIntensity: 0.90 },
+  HYDR:   { color: 0x7d92a8, metalness: 0.82, roughness: 0.30, envMapIntensity: 0.95 }
+};
+
+export function createRefMetalMaterial(matId, satin, sceneSpan = 200) {
+  const key = String(matId || "STEEL").toUpperCase();
+  const p = REF_METAL_PRESETS[key] || REF_METAL_PRESETS.STEEL;
+  const mainBump = Math.max(0.05, 0.0028 * sceneSpan);
+  return new THREE.MeshStandardMaterial({
+    color: p.color,
+    map: satin ? satin.colorTex : null,
+    metalness: p.metalness,
+    roughness: p.roughness,
+    roughnessMap: satin ? satin.roughTex : null,
+    bumpMap: satin ? satin.bumpTex : null,
+    bumpScale: mainBump,
+    envMapIntensity: p.envMapIntensity
+  });
+}
+
+/**
+ * Фабрика затверджених суцільних металевих матеріалів із поперечним сатином 512×512.
+ * Холодна шліфована сталь (#b8c4d2 / #cfd8e3), приглушені металіки #0057B7 і #d99b00,
+ * яскраві 37,5° V-фаски (#f2f7fc) і темні порожнисті торці.
  */
 export function createUAMaterials(satin, sceneSpan = 688) {
-  const mainBump = Math.max(0.06, 0.0032 * sceneSpan);
-  const bevelBump = Math.max(0.03, 0.00172 * sceneSpan);
+  const mainBump = Math.max(0.06, 0.0030 * sceneSpan);
+  const bevelBump = Math.max(0.03, 0.0016 * sceneSpan);
 
   return {
-    // Straight Pipe (Satin Steel): високий контраст проти яскравих фасок
+    // Straight Pipe (Brushed Satin Steel)
     pipe: new THREE.MeshStandardMaterial({
-      color: 0xb8c4d2,
+      color: 0xc2cddb,
       map: satin.colorTex,
-      metalness: 0.46,
-      roughness: 0.58,
+      metalness: 0.80,
+      roughness: 0.32,
       roughnessMap: satin.roughTex,
       bumpMap: satin.bumpTex,
       bumpScale: mainBump,
-      envMapIntensity: 0.60
+      envMapIntensity: 0.95
     }),
-    // Lower / Active Elbow (UA Yellow Satin)
+    // Lower / Active Elbow (Muted Metallic Gold #d99b00)
     elbowBot: new THREE.MeshStandardMaterial({
-      color: 0xf4bc14,
+      color: 0xd99b00,
       map: satin.colorTex,
-      metalness: 0.34,
-      roughness: 0.58,
+      metalness: 0.75,
+      roughness: 0.34,
       roughnessMap: satin.roughTex,
       bumpMap: satin.bumpTex,
       bumpScale: mainBump,
-      envMapIntensity: 0.62
+      envMapIntensity: 0.92
     }),
-    // Upper / Cutoff Elbow (UA Blue Satin, solid opaque)
+    // Upper / Cutoff Elbow (Muted Metallic Blue #0057B7)
     elbowTop: new THREE.MeshStandardMaterial({
-      color: 0x1a7ae8,
+      color: 0x0057b7,
       map: satin.colorTex,
-      metalness: 0.34,
-      roughness: 0.56,
+      metalness: 0.74,
+      roughness: 0.34,
       roughnessMap: satin.roughTex,
       bumpMap: satin.bumpTex,
       bumpScale: mainBump,
-      envMapIntensity: 0.62
+      envMapIntensity: 0.92
     }),
-    // Machined 37.5° Weld Bevel (чіткий відблиск шліфованої фаски)
+    // Machined 37.5° Weld Bevel (#f2f7fc)
     bevel: new THREE.MeshStandardMaterial({
       color: 0xf2f7fc,
       map: satin.colorTex,
-      metalness: 0.52,
-      roughness: 0.30,
+      metalness: 0.84,
+      roughness: 0.24,
       roughnessMap: satin.roughTex,
       bumpMap: satin.bumpTex,
       bumpScale: bevelBump,
-      envMapIntensity: 0.94
+      envMapIntensity: 1.15
     }),
     // Торцеві кільця (притуплення фаски)
     rim: new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
+      color: 0xdce6f2,
       map: satin.colorTex,
-      metalness: 0.44,
-      roughness: 0.52,
-      envMapIntensity: 0.58
+      metalness: 0.82,
+      roughness: 0.26,
+      envMapIntensity: 1.05
     }),
-    // Порожнистий темний внутрішній канал #101824
+    // Порожнистий темний внутрішній канал #0d1522
     bore: new THREE.MeshStandardMaterial({
-      color: 0x101824,
-      metalness: 0.18,
-      roughness: 0.92
+      color: 0x0d1522,
+      metalness: 0.22,
+      roughness: 0.88
     }),
     // Темний корінь стику на дні V-фаски #0a1019
     seam: new THREE.MeshStandardMaterial({

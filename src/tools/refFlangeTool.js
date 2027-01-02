@@ -26,7 +26,6 @@ function buildFlangeMeshGroup(f, mats, isBlind, isWn) {
   const C = Math.max(8, f.C || 18);
   const bodyT = Math.max(4, f.rfIn ? C - hRF : C);
 
-  // Main flange disk with bolt holes & bore using ExtrudeGeometry
   const shape = new THREE.Shape();
   shape.absarc(0, 0, rD, 0, Math.PI * 2, false);
   if (!isBlind) {
@@ -42,12 +41,11 @@ function buildFlangeMeshGroup(f, mats, isBlind, isWn) {
     shape.holes.push(hole);
   }
 
-  const diskGeo = new THREE.ExtrudeGeometry(shape, { depth: bodyT, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelSegments: 2, curveSegments: 40 });
+  const diskGeo = new THREE.ExtrudeGeometry(shape, { depth: bodyT, bevelEnabled: true, bevelThickness: 0.9, bevelSize: 0.9, bevelSegments: 2, curveSegments: 48 });
   const diskMesh = new THREE.Mesh(diskGeo, mats.main);
   diskMesh.position.z = -bodyT * 0.5;
   grp.add(diskMesh);
 
-  // Raised Face (RF)
   if (hRF > 0.2) {
     const rfShape = new THREE.Shape();
     rfShape.absarc(0, 0, rRF, 0, Math.PI * 2, false);
@@ -56,29 +54,35 @@ function buildFlangeMeshGroup(f, mats, isBlind, isWn) {
       rfHole.absarc(0, 0, rB, 0, Math.PI * 2, true);
       rfShape.holes.push(rfHole);
     }
-    const rfGeo = new THREE.ExtrudeGeometry(rfShape, { depth: hRF, bevelEnabled: false, curveSegments: 36 });
-    const rfMesh = new THREE.Mesh(rfGeo, mats.bevel);
+    const rfGeo = new THREE.ExtrudeGeometry(rfShape, { depth: hRF, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.35, bevelSegments: 1, curveSegments: 48 });
+    const rfMesh = new THREE.Mesh(rfGeo, mats.rf);
     rfMesh.position.z = bodyT * 0.5;
     grp.add(rfMesh);
   }
 
-  // Weld neck cone (WN)
   if (isWn && f.H > C + 2) {
     const neckLen = f.H - C;
     const rNeckBase = Math.max(f.od * 0.5 + 2, (f.N || f.od * 1.2) * 0.5);
     const rPipe = f.od * 0.5;
-    const neckGeo = new THREE.CylinderGeometry(rPipe, rNeckBase, neckLen, 40, 1, false);
+    const bevLen = Math.min(neckLen * 0.26, Math.max(2.2, (rPipe - rB) * 0.8));
+    const coneLen = Math.max(2, neckLen - bevLen);
+    const neckGeo = new THREE.CylinderGeometry(rPipe, rNeckBase, coneLen, 48, 1, false);
     neckGeo.rotateX(-Math.PI / 2);
-    const neckMesh = new THREE.Mesh(neckGeo, mats.accent);
-    neckMesh.position.z = -bodyT * 0.5 - neckLen * 0.5;
+    const neckMesh = new THREE.Mesh(neckGeo, mats.main);
+    neckMesh.position.z = -bodyT * 0.5 - coneLen * 0.5;
     grp.add(neckMesh);
 
-    // Bevel ring at weld end
-    const bevGeo = new THREE.CylinderGeometry(rPipe * 0.94, rPipe, Math.max(1.8, rPipe * 0.08), 40);
+    const bevGeo = new THREE.CylinderGeometry(Math.max(rB, rPipe - bevLen * 0.82), rPipe, bevLen, 48);
     bevGeo.rotateX(-Math.PI / 2);
     const bevMesh = new THREE.Mesh(bevGeo, mats.bevel);
-    bevMesh.position.z = -bodyT * 0.5 - neckLen - Math.max(0.9, rPipe * 0.04);
+    bevMesh.position.z = -bodyT * 0.5 - coneLen - bevLen * 0.5;
     grp.add(bevMesh);
+
+    const boreGeo = new THREE.CylinderGeometry(rB, rB, neckLen + 2, 40, 1, true);
+    boreGeo.rotateX(-Math.PI / 2);
+    const boreMesh = new THREE.Mesh(boreGeo, mats.bore);
+    boreMesh.position.z = -bodyT * 0.5 - neckLen * 0.5;
+    grp.add(boreMesh);
   }
 
   return grp;
@@ -98,22 +102,29 @@ function buildStubMeshGroup(st, mats) {
   hole.absarc(0, 0, rIn, 0, Math.PI * 2, true);
   collarShape.holes.push(hole);
 
-  const collarGeo = new THREE.ExtrudeGeometry(collarShape, { depth: C, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 2, curveSegments: 40 });
+  const collarGeo = new THREE.ExtrudeGeometry(collarShape, { depth: C, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 2, curveSegments: 48 });
   const collarMesh = new THREE.Mesh(collarGeo, mats.main);
   collarMesh.position.z = H * 0.5 - C;
   grp.add(collarMesh);
 
   if (H > C + 1) {
     const sleeveLen = H - C;
+    const bevLen = Math.min(sleeveLen * 0.25, 2.5);
     const sleeveShape = new THREE.Shape();
     sleeveShape.absarc(0, 0, rOD, 0, Math.PI * 2, false);
     const sHole = new THREE.Path();
     sHole.absarc(0, 0, rIn, 0, Math.PI * 2, true);
     sleeveShape.holes.push(sHole);
-    const sleeveGeo = new THREE.ExtrudeGeometry(sleeveShape, { depth: sleeveLen, bevelEnabled: false, curveSegments: 40 });
-    const sleeveMesh = new THREE.Mesh(sleeveGeo, mats.accent);
-    sleeveMesh.position.z = -H * 0.5;
+    const sleeveGeo = new THREE.ExtrudeGeometry(sleeveShape, { depth: Math.max(1, sleeveLen - bevLen), bevelEnabled: false, curveSegments: 48 });
+    const sleeveMesh = new THREE.Mesh(sleeveGeo, mats.main);
+    sleeveMesh.position.z = -H * 0.5 + bevLen;
     grp.add(sleeveMesh);
+
+    const bevGeo = new THREE.CylinderGeometry(rOD, Math.max(rIn, rOD - bevLen * 0.8), bevLen, 48);
+    bevGeo.rotateX(Math.PI / 2);
+    const bevMesh = new THREE.Mesh(bevGeo, mats.bevel);
+    bevMesh.position.z = -H * 0.5 + bevLen * 0.5;
+    grp.add(bevMesh);
   }
 
   return grp;
@@ -122,40 +133,55 @@ function buildStubMeshGroup(st, mats) {
 function buildFlange2DSVG(f) {
   const isBlind = f.fType === "bl";
   const isWn = f.fType === "wn" && f.H > f.C;
-  const rD = 62;
+  const matCol = f.mat.id === "STEEL" ? "#b8c4d2" : f.mat.c;
+  const rD = 58;
   const sc = rD / (f.D * 0.5);
   const rK = f.K * 0.5 * sc;
   const rH = Math.max(2.6, f.h * 0.5 * sc);
   const rB = Math.max(6, (f.B || f.od) * 0.5 * sc);
-  const cx = 88;
-  const cy = 96;
+  const rRF = Math.max(rB + 3, (f.d1 || f.D * 0.68) * 0.5 * sc);
+  const cx = 86;
+  const cy = 98;
   const stA = Math.PI / f.n;
   let holes = "";
   for (let i = 0; i < f.n; i++) {
     const a = stA + (i * Math.PI * 2) / f.n;
-    holes += `<circle cx="${(cx + Math.cos(a) * rK).toFixed(1)}" cy="${(cy + Math.sin(a) * rK).toFixed(1)}" r="${rH.toFixed(1)}" fill="#0b1220" stroke="#94a3b8" stroke-width="1"/>`;
+    holes += `<circle cx="${(cx + Math.cos(a) * rK).toFixed(1)}" cy="${(cy + Math.sin(a) * rK).toFixed(1)}" r="${rH.toFixed(1)}" fill="#0d1829" stroke="#cbd5e1" stroke-width="1"/>`;
   }
-  const cPx = Math.max(8, Math.min(26, f.C * sc));
-  const totPx = isWn ? Math.max(cPx + 16, Math.min(72, f.H * sc)) : cPx;
-  const sx = 205;
+  const rfPx = f.hrf > 0 ? Math.max(2.5, Math.min(6, f.hrf * sc * 1.4)) : 0;
+  const cPx = Math.max(8, Math.min(24, f.C * sc));
+  const totPx = isWn ? Math.max(cPx + 18, Math.min(72, f.H * sc)) : cPx;
+  const sx = 204;
   const rP = Math.max(8, f.od * 0.5 * sc);
   const rN = Math.min(rD - 4, Math.max(rP + 4, (f.N || f.od * 1.2) * 0.5 * sc));
 
   const sidePath = isWn
-    ? `<polygon points="${sx},${cy - rD} ${sx + cPx},${cy - rD} ${sx + cPx},${cy - rN} ${sx + totPx},${cy - rP} ${sx + totPx},${cy + rP} ${sx + cPx},${cy + rN} ${sx + cPx},${cy + rD} ${sx},${cy + rD}" fill="${f.mat.c}" fill-opacity="0.28" stroke="${f.mat.c}" stroke-width="1.6"/>`
-    : `<rect x="${sx}" y="${cy - rD}" width="${cPx}" height="${rD * 2}" fill="${f.mat.c}" fill-opacity="0.28" stroke="${f.mat.c}" stroke-width="1.6"/>`;
+    ? `<polygon points="${sx + rfPx},${cy - rD} ${sx + cPx},${cy - rD} ${sx + cPx},${cy - rN} ${sx + totPx},${cy - rP} ${sx + totPx},${cy + rP} ${sx + cPx},${cy + rN} ${sx + cPx},${cy + rD} ${sx + rfPx},${cy + rD}" fill="${matCol}" fill-opacity="0.26" stroke="${matCol}" stroke-width="1.6"/>`
+    : `<rect x="${sx + rfPx}" y="${cy - rD}" width="${Math.max(4, cPx - rfPx)}" height="${rD * 2}" fill="${matCol}" fill-opacity="0.26" stroke="${matCol}" stroke-width="1.6"/>`;
 
   return `
-    <svg class="ref-svg-stage" viewBox="0 0 320 190">
-      <circle cx="${cx}" cy="${cy}" r="${rD}" fill="${f.mat.c}" fill-opacity="0.22" stroke="${f.mat.c}" stroke-width="1.6"/>
+    <svg class="ref-svg-stage" viewBox="0 0 340 196">
+      <defs>
+        <marker id="flAS" markerWidth="5" markerHeight="5" refX="1" refY="2.5" orient="auto"><path d="M5,.5 L0,2.5 L5,4.5 Z" fill="#f5b041"/></marker>
+        <marker id="flAE" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,.5 L5,2.5 L0,4.5 Z" fill="#f5b041"/></marker>
+        <marker id="flBS" markerWidth="5" markerHeight="5" refX="1" refY="2.5" orient="auto"><path d="M5,.5 L0,2.5 L5,4.5 Z" fill="#38bdf8"/></marker>
+        <marker id="flBE" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,.5 L5,2.5 L0,4.5 Z" fill="#38bdf8"/></marker>
+      </defs>
+      <circle cx="${cx}" cy="${cy}" r="${rD}" fill="${matCol}" fill-opacity="0.20" stroke="${matCol}" stroke-width="1.7"/>
+      ${rfPx > 0 ? `<circle cx="${cx}" cy="${cy}" r="${rRF.toFixed(1)}" fill="${matCol}" fill-opacity="0.16" stroke="#e2e8f0" stroke-width="0.9"/>` : ""}
       <circle cx="${cx}" cy="${cy}" r="${rK.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 3"/>
-      ${!isBlind ? `<circle cx="${cx}" cy="${cy}" r="${rB.toFixed(1)}" fill="#0b1220" stroke="#e2e8f0" stroke-width="1.3"/>` : ""}
+      ${!isBlind ? `<circle cx="${cx}" cy="${cy}" r="${rB.toFixed(1)}" fill="#0d1829" stroke="#e2e8f0" stroke-width="1.3"/>` : ""}
       ${holes}
+      ${rfPx > 0 ? `<rect x="${sx}" y="${(cy - rRF).toFixed(1)}" width="${rfPx.toFixed(1)}" height="${(rRF * 2).toFixed(1)}" fill="#f2f7fc" fill-opacity="0.45" stroke="#e2e8f0" stroke-width="1"/>` : ""}
       ${sidePath}
-      <text x="${cx}" y="20" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">D = ${fmt(f.D, 1)}</text>
-      <text x="${cx}" y="178" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="800">K = ${fmt(f.K, 1)} · ${f.n}×Ø${fmt(f.h, 0)}</text>
-      <text x="${sx + totPx * 0.5}" y="20" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">${isWn ? `H=${fmt(f.H, 0)} · C=${fmt(f.C, 0)}` : `C = ${fmt(f.C, 0)}`}</text>
-      <text x="${sx + totPx * 0.5}" y="178" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Болт ${f.b}</text>
+      <line x1="${cx - rD}" y1="24" x2="${cx + rD}" y2="24" stroke="#f5b041" stroke-width="1.2" marker-start="url(#flAS)" marker-end="url(#flAE)"/>
+      <text x="${cx}" y="17" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">ØD = ${fmt(f.D, 1)}</text>
+      <line x1="${cx - rK}" y1="172" x2="${cx + rK}" y2="172" stroke="#38bdf8" stroke-width="1.1" marker-start="url(#flBS)" marker-end="url(#flBE)"/>
+      <text x="${cx}" y="187" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="800">K = ${fmt(f.K, 1)} · ${f.n}×Ø${fmt(f.h, 0)}</text>
+      <line x1="${sx}" y1="24" x2="${sx + totPx}" y2="24" stroke="#f5b041" stroke-width="1.2" marker-start="url(#flAS)" marker-end="url(#flAE)"/>
+      <text x="${sx + totPx * 0.5}" y="17" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="800">${isWn ? `H=${fmt(f.H, 0)} · C=${fmt(f.C, 0)}` : `C = ${fmt(f.C, 0)}`}</text>
+      ${rfPx > 0 && f.d1 ? `<text x="${sx - 12}" y="${cy}" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono,monospace" font-size="9" font-weight="800" transform="rotate(-90 ${sx - 12} ${cy})">RF Ø${fmt(f.d1, 0)}</text>` : ""}
+      <text x="${sx + totPx * 0.5}" y="187" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Болт ${f.b}</text>
     </svg>
   `;
 }
@@ -258,11 +284,17 @@ export const refFlangeModule = {
 
     function mount3D(vpEl, data, isStub) {
       dispose3D();
-      cleanup3D = mountRefViewport(ctx.viewportHost, vpEl, ({ mats, makeTintedMat }) => {
+      const matId = isStub ? state.sMat : state.fMat;
+      cleanup3D = mountRefViewport(ctx.viewportHost, vpEl, ({ mats, makeMetalMat, registerMat }) => {
+        const mainMat = makeMetalMat(matId);
+        const rfMat = registerMat(mainMat.clone());
+        rfMat.color.lerp(new THREE.Color(0xffffff), 0.16);
+        rfMat.roughness = Math.max(0.20, rfMat.roughness - 0.06);
         const localMats = {
-          main: makeTintedMat(data.mat.c),
-          accent: mats.pipe,
-          bevel: mats.bevel
+          main: mainMat,
+          rf: rfMat,
+          bevel: mats.bevel,
+          bore: mats.bore
         };
         return isStub
           ? buildStubMeshGroup(data, localMats)

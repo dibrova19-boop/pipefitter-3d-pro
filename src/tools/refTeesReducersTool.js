@@ -100,20 +100,31 @@ function buildReducer3DGroup(data, isEcc, mats) {
 }
 
 function buildTR2DSVG(data, isTee, isEcc) {
-  const c = data.mat.color;
+  const c = data.mat.id === "STEEL" ? "#b8c4d2" : data.mat.color;
+  const defs = `
+    <defs>
+      <marker id="trAS" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto"><path d="M6,0.5 L0,3 L6,5.5 Z" fill="#f5b041"/></marker>
+      <marker id="trAE" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0.5 L6,3 L0,5.5 Z" fill="#f5b041"/></marker>
+      <marker id="trBS" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto"><path d="M6,0.5 L0,3 L6,5.5 Z" fill="#38bdf8"/></marker>
+      <marker id="trBE" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0.5 L6,3 L0,5.5 Z" fill="#38bdf8"/></marker>
+    </defs>
+  `;
   if (isTee) {
     const r1 = 30;
     const r2 = Math.max(14, r1 * (data.D2 / data.D1));
     return `
-      <svg class="ref-svg-stage" viewBox="0 0 320 190">
-        <rect x="65" y="${120 - r1}" width="190" height="${r1 * 2}" rx="2" fill="${c}" fill-opacity="0.24" stroke="${c}" stroke-width="2"/>
-        <rect x="${160 - r2}" y="46" width="${r2 * 2}" height="${74 - r1 + 4}" fill="#1a7ae8" fill-opacity="0.32" stroke="#38bdf8" stroke-width="2"/>
-        <line x1="65" y1="120" x2="255" y2="120" stroke="#94a3b8" stroke-dasharray="5 3" stroke-width="1"/>
-        <line x1="160" y1="38" x2="160" y2="128" stroke="#94a3b8" stroke-dasharray="5 3" stroke-width="1"/>
-        <text x="160" y="172" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="12" font-weight="900">L = 2A = ${fmt(data.L, 0)} мм (A=${fmt(data.A, 0)})</text>
-        <text x="274" y="88" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">C=${fmt(data.C, 0)}</text>
-        <text x="160" y="30" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">D₂ = Ø${fmt(data.D2, 1)}</text>
-        <text x="36" y="124" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="800">Ø${fmt(data.D1, 0)}</text>
+      <svg class="ref-svg-stage" viewBox="0 0 340 196">
+        ${defs}
+        <rect x="65" y="${120 - r1}" width="190" height="${r1 * 2}" rx="2" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="2"/>
+        <rect x="${160 - r2}" y="46" width="${r2 * 2}" height="${74 - r1 + 4}" fill="${c}" fill-opacity="0.34" stroke="#cbd5e1" stroke-width="1.8"/>
+        <line x1="56" y1="120" x2="264" y2="120" stroke="#64748b" stroke-dasharray="5 3" stroke-width="1"/>
+        <line x1="160" y1="36" x2="160" y2="132" stroke="#64748b" stroke-dasharray="5 3" stroke-width="1"/>
+        <line x1="65" y1="162" x2="255" y2="162" stroke="#f5b041" stroke-width="1.2" marker-start="url(#trAS)" marker-end="url(#trAE)"/>
+        <text x="160" y="179" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="900">L = 2A = ${fmt(data.L, 0)} мм (A=${fmt(data.A, 0)})</text>
+        <line x1="274" y1="46" x2="274" y2="120" stroke="#38bdf8" stroke-width="1.2" marker-start="url(#trBS)" marker-end="url(#trBE)"/>
+        <text x="306" y="87" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">C=${fmt(data.C, 0)}</text>
+        <text x="160" y="28" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">D₂ = Ø${fmt(data.D2, 1)}</text>
+        <text x="34" y="124" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="800">Ø${fmt(data.D1, 0)}</text>
       </svg>
     `;
   }
@@ -122,12 +133,14 @@ function buildTR2DSVG(data, isTee, isEcc) {
   const yTop2 = isEcc ? 102 + r1 - 2 * r2 : 102 - r2;
   const yBot2 = isEcc ? 102 + r1 : 102 + r2;
   return `
-    <svg class="ref-svg-stage" viewBox="0 0 320 190">
-      <polygon points="82,${102 - r1} 102,${102 - r1} 218,${yTop2.toFixed(1)} 238,${yTop2.toFixed(1)} 238,${yBot2.toFixed(1)} 218,${yBot2.toFixed(1)} 102,${102 + r1} 82,${102 + r1}" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="2"/>
-      <text x="160" y="30" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="12.5" font-weight="900">H = ${fmt(data.redH, 0)} мм · ∠${fmt(data.coneDeg, 1)}°</text>
-      <text x="46" y="106" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">Ø${fmt(data.D1, 1)}</text>
-      <text x="276" y="106" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">Ø${fmt(data.D2, 1)}</text>
-      ${isEcc ? `<text x="160" y="172" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">Ексцентриситет e = ${fmt(data.ecc, 1)} мм</text>` : `<text x="160" y="172" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">Концентричний (ΔD = ${fmt(data.deltaD, 1)} мм)</text>`}
+    <svg class="ref-svg-stage" viewBox="0 0 340 196">
+      ${defs}
+      <polygon points="88,${102 - r1} 108,${102 - r1} 224,${yTop2.toFixed(1)} 244,${yTop2.toFixed(1)} 244,${yBot2.toFixed(1)} 224,${yBot2.toFixed(1)} 108,${102 + r1} 88,${102 + r1}" fill="${c}" fill-opacity="0.24" stroke="${c}" stroke-width="2"/>
+      <line x1="88" y1="36" x2="244" y2="36" stroke="#f5b041" stroke-width="1.2" marker-start="url(#trAS)" marker-end="url(#trAE)"/>
+      <text x="166" y="26" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="12" font-weight="900">H = ${fmt(data.redH, 0)} мм · ∠${fmt(data.coneDeg, 1)}°</text>
+      <text x="48" y="106" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">Ø${fmt(data.D1, 1)}</text>
+      <text x="288" y="106" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">Ø${fmt(data.D2, 1)}</text>
+      ${isEcc ? `<text x="166" y="176" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">Ексцентриситет e = ${fmt(data.ecc, 1)} мм</text>` : `<text x="166" y="176" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">Концентричний (ΔD = ${fmt(data.deltaD, 1)} мм)</text>`}
     </svg>
   `;
 }
@@ -159,10 +172,13 @@ export const refTeesReducersModule = {
 
     function mount3D(vpEl, data) {
       dispose3D();
-      cleanup3D = mountRefViewport(ctx.viewportHost, vpEl, ({ mats, makeTintedMat }) => {
+      cleanup3D = mountRefViewport(ctx.viewportHost, vpEl, ({ mats, makeMetalMat, registerMat }) => {
+        const mainMat = makeMetalMat(state.mat);
+        const branchMat = registerMat(mainMat.clone());
+        branchMat.color.lerp(new THREE.Color(0xffffff), 0.08);
         const localMats = {
-          main: makeTintedMat(data.mat.color),
-          branch: mats.elbowTop,
+          main: mainMat,
+          branch: branchMat,
           rim: mats.rim,
           bevel: mats.bevel,
           bore: mats.bore

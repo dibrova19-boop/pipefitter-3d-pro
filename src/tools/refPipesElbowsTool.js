@@ -9,67 +9,123 @@ function buildCapGroup(D, H, mats, isHyd) {
   const grp = new THREE.Group();
   const rOut = D * 0.5;
   if (isHyd) {
-    // Hex hydraulic plug DIN 2353
+    // Hex hydraulic plug DIN 2353 (cold machined steel + bevel)
     const body = new THREE.Mesh(new THREE.CylinderGeometry(rOut * 1.15, rOut * 1.15, H * 0.55, 6), mats.main);
     grp.add(body);
-    const cone = new THREE.Mesh(new THREE.CylinderGeometry(rOut * 0.72, rOut * 0.95, H * 0.45, 24), mats.bevel);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(rOut * 0.72, rOut * 0.95, H * 0.45, 32), mats.bevel);
     cone.position.y = H * 0.5;
     grp.add(cone);
     return grp;
   }
-  // Elliptical weld cap (LatheGeometry)
+  // Elliptical weld cap with 37.5° machined V-bevel at skirt bottom
   const skirt = Math.max(4, H * 0.28);
   const domeH = Math.max(4, H - skirt);
-  const pts = [];
-  pts.push(new THREE.Vector2(rOut * 0.86, 0));
-  pts.push(new THREE.Vector2(rOut, Math.min(3, skirt * 0.3)));
-  pts.push(new THREE.Vector2(rOut, skirt));
-  const segs = 20;
+  const bevH = Math.min(skirt * 0.42, Math.max(1.6, D * 0.032));
+  const wallT = Math.max(1.6, Math.min(D * 0.09, 8));
+  const rIn = Math.max(1, rOut - wallT);
+
+  // Outer body
+  const pts = [new THREE.Vector2(rOut, bevH), new THREE.Vector2(rOut, skirt)];
+  const segs = 22;
   for (let i = 1; i <= segs; i++) {
     const a = (i / segs) * (Math.PI / 2);
     pts.push(new THREE.Vector2(Math.max(0.2, Math.cos(a) * rOut), skirt + Math.sin(a) * domeH));
   }
-  const geo = new THREE.LatheGeometry(pts, 44);
+  const geo = new THREE.LatheGeometry(pts, 48);
   geo.translate(0, -H * 0.5, 0);
   grp.add(new THREE.Mesh(geo, mats.main));
+
+  // Bright 37.5° V-bevel ring at bottom edge
+  const bevPts = [
+    new THREE.Vector2(rIn + wallT * 0.25, 0),
+    new THREE.Vector2(rOut, bevH)
+  ];
+  const bevGeo = new THREE.LatheGeometry(bevPts, 48);
+  bevGeo.translate(0, -H * 0.5, 0);
+  grp.add(new THREE.Mesh(bevGeo, mats.bevel));
+
+  // Dark hollow interior
+  const boreDisk = new THREE.Mesh(new THREE.CircleGeometry(rIn + wallT * 0.25, 48), mats.bore);
+  boreDisk.rotation.x = Math.PI / 2;
+  boreDisk.position.y = -H * 0.5 + 0.15;
+  grp.add(boreDisk);
   return grp;
 }
 
 function buildPipe2DSVG(data, cat) {
-  const c = data.matInfo.color;
+  const matAccent = data.matInfo.id === "STEEL" ? "#b8c4d2" : data.matInfo.color;
+  const defs = `
+    <defs>
+      <marker id="peArrS" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto"><path d="M6,0.5 L0,3 L6,5.5 Z" fill="#f5b041"/></marker>
+      <marker id="peArrE" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0.5 L6,3 L0,5.5 Z" fill="#f5b041"/></marker>
+      <marker id="peArrBS" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto"><path d="M6,0.5 L0,3 L6,5.5 Z" fill="#38bdf8"/></marker>
+      <marker id="peArrBE" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0.5 L6,3 L0,5.5 Z" fill="#38bdf8"/></marker>
+      <pattern id="peHatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="${matAccent}" stroke-opacity="0.32" stroke-width="1.4"/>
+      </pattern>
+    </defs>
+  `;
+
   if (cat === "pipes") {
-    const rOut = 64;
-    const wallPx = Math.max(6, Math.min(22, (data.s / data.od) * 140));
+    const cx = 112;
+    const cy = 98;
+    const rOut = 60;
+    const wallPx = Math.max(8, Math.min(22, (data.s / data.od) * 160));
     const rIn = rOut - wallPx;
+    const xIn = cx + rIn;
+    const xOut = cx + rOut;
     return `
-      <svg class="ref-svg-stage" viewBox="0 0 320 190">
-        <circle cx="110" cy="98" r="${rOut}" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="2"/>
-        <circle cx="110" cy="98" r="${rIn.toFixed(1)}" fill="#0b1220" stroke="#94a3b8" stroke-width="1.4"/>
-        <line x1="110" y1="98" x2="${110 + rOut}" y2="98" stroke="#f5b041" stroke-width="1.4"/>
-        <text x="235" y="64" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="13" font-weight="900">OD = ${fmt(data.od, 1)} мм</text>
-        <text x="235" y="88" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="12" font-weight="800">s = ${fmt(data.s, 2)} мм</text>
-        <text x="235" y="112" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="700">ID = ${fmt(data.idMm, 1)} мм</text>
-        <text x="235" y="136" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="10.5">${fmt(data.weightKgM, 2)} кг/м</text>
+      <svg class="ref-svg-stage" viewBox="0 0 340 196">
+        ${defs}
+        <circle cx="${cx}" cy="${cy}" r="${rOut}" fill="url(#peHatch)" stroke="${matAccent}" stroke-width="2.2"/>
+        <circle cx="${cx}" cy="${cy}" r="${rIn.toFixed(1)}" fill="#0d1829" stroke="#cbd5e1" stroke-width="1.5"/>
+        <!-- Осьові лінії -->
+        <line x1="${cx - rOut - 10}" y1="${cy}" x2="${cx + rOut + 10}" y2="${cy}" stroke="#475569" stroke-width="0.9" stroke-dasharray="6 3"/>
+        <line x1="${cx}" y1="${cy - rOut - 10}" x2="${cx}" y2="${cy + rOut + 10}" stroke="#475569" stroke-width="0.9" stroke-dasharray="6 3"/>
+        <!-- Розмір OD зверху -->
+        <line x1="${cx - rOut}" y1="${cy}" x2="${cx - rOut}" y2="20" stroke="rgba(245,176,65,0.45)" stroke-width="1"/>
+        <line x1="${cx + rOut}" y1="${cy}" x2="${cx + rOut}" y2="20" stroke="rgba(245,176,65,0.45)" stroke-width="1"/>
+        <line x1="${cx - rOut + 2}" y1="24" x2="${cx + rOut - 2}" y2="24" stroke="#f5b041" stroke-width="1.3" marker-start="url(#peArrS)" marker-end="url(#peArrE)"/>
+        <text x="${cx}" y="17" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="900">ØOD = ${fmt(data.od, 1)} мм</text>
+        <!-- Розмір ID знизу -->
+        <line x1="${cx - rIn}" y1="${cy}" x2="${cx - rIn}" y2="176" stroke="rgba(56,189,248,0.45)" stroke-width="1"/>
+        <line x1="${cx + rIn}" y1="${cy}" x2="${cx + rIn}" y2="176" stroke="rgba(56,189,248,0.45)" stroke-width="1"/>
+        <line x1="${cx - rIn + 2}" y1="173" x2="${cx + rIn - 2}" y2="173" stroke="#38bdf8" stroke-width="1.2" marker-start="url(#peArrBS)" marker-end="url(#peArrBE)"/>
+        <text x="${cx}" y="189" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">ØID = ${fmt(data.idMm, 1)} мм</text>
+        <!-- Чиста виноска товщини стінки s -->
+        <line x1="${(xIn - 14).toFixed(1)}" y1="${cy}" x2="${xIn.toFixed(1)}" y2="${cy}" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#peArrBE)"/>
+        <line x1="${(xOut + 16).toFixed(1)}" y1="${cy}" x2="${xOut.toFixed(1)}" y2="${cy}" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#peArrBE)"/>
+        <line x1="${(xOut + 16).toFixed(1)}" y1="${cy}" x2="218" y2="74" stroke="#38bdf8" stroke-width="1.2"/>
+        <line x1="218" y1="74" x2="316" y2="74" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="267" y="67" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="12.5" font-weight="900">s = ${fmt(data.s, 2)} мм</text>
+        <text x="267" y="102" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">${fmt(data.weightKgM, 2)} кг/м</text>
+        <text x="267" y="124" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="10.5">${fmt(data.volLM, 2)} л/м</text>
       </svg>
     `;
   }
   if (cat === "elbows") {
     return `
-      <svg class="ref-svg-stage" viewBox="0 0 320 190">
-        <path d="M 90 155 A 85 85 0 0 1 175 70 L 175 110 A 45 45 0 0 0 130 155 Z" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="2"/>
-        <path d="M 110 155 A 65 65 0 0 1 175 90" fill="none" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="5 3"/>
-        <text x="238" y="66" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="13" font-weight="900">R = ${fmt(data.R, 1)} мм</text>
-        <text x="238" y="92" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">Lзовн = ${fmt(data.arcOut, 1)}</text>
-        <text x="238" y="114" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">Lсер = ${fmt(data.arcMid, 1)}</text>
-        <text x="238" y="136" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">Lвн = ${fmt(data.arcIn, 1)}</text>
+      <svg class="ref-svg-stage" viewBox="0 0 340 196">
+        ${defs}
+        <path d="M 86 158 A 88 88 0 0 1 174 70 L 174 112 A 46 46 0 0 0 128 158 Z" fill="url(#peHatch)" stroke="${matAccent}" stroke-width="2.2"/>
+        <path d="M 107 158 A 67 67 0 0 1 174 91" fill="none" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <line x1="174" y1="158" x2="107" y2="158" stroke="#f5b041" stroke-width="1.2" marker-end="url(#peArrE)"/>
+        <text x="142" y="174" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="900">R = ${fmt(data.R, 1)}</text>
+        <text x="258" y="64" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="12.5" font-weight="900">R = ${fmt(data.R, 1)} мм</text>
+        <text x="258" y="92" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">Lзовн = ${fmt(data.arcOut, 1)}</text>
+        <text x="258" y="116" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="800">Lсер = ${fmt(data.arcMid, 1)}</text>
+        <text x="258" y="140" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">Lвн = ${fmt(data.arcIn, 1)}</text>
       </svg>
     `;
   }
   return `
-    <svg class="ref-svg-stage" viewBox="0 0 320 190">
-      <path d="M 85 140 L 85 108 A 55 44 0 0 1 195 108 L 195 140 Z" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="2"/>
-      <text x="140" y="162" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="12.5" font-weight="900">D = ${fmt(data.od, 1)} мм</text>
-      <text x="255" y="106" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="13" font-weight="900">H = ${fmt(data.capH, 0)} мм</text>
+    <svg class="ref-svg-stage" viewBox="0 0 340 196">
+      ${defs}
+      <path d="M 86 144 L 86 110 A 56 46 0 0 1 198 110 L 198 144 Z" fill="url(#peHatch)" stroke="${matAccent}" stroke-width="2.2"/>
+      <line x1="86" y1="160" x2="198" y2="160" stroke="#f5b041" stroke-width="1.3" marker-start="url(#peArrS)" marker-end="url(#peArrE)"/>
+      <text x="142" y="178" text-anchor="middle" fill="#f5b041" font-family="JetBrains Mono,monospace" font-size="12" font-weight="900">D = ${fmt(data.od, 1)} мм</text>
+      <line x1="216" y1="64" x2="216" y2="144" stroke="#38bdf8" stroke-width="1.3" marker-start="url(#peArrBS)" marker-end="url(#peArrBE)"/>
+      <text x="272" y="108" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="12.5" font-weight="900">H = ${fmt(data.capH, 0)} мм</text>
     </svg>
   `;
 }
@@ -101,15 +157,15 @@ export const refPipesElbowsModule = {
 
     function mount3D(vpEl, data) {
       dispose3D();
-      cleanup3D = mountRefViewport(ctx.viewportHost, vpEl, ({ mats, makeTintedMat }) => {
-        const mainMat = makeTintedMat(data.matInfo.color);
+      cleanup3D = mountRefViewport(ctx.viewportHost, vpEl, ({ mats, makeMetalMat }) => {
+        const mainMat = makeMetalMat(state.mat);
         const multiMat = [mainMat, mats.rim, mats.bore, mats.bevel];
         const grp = new THREE.Group();
-        const wallVis = Math.max(1.2, Math.min(data.s, data.od * 0.22));
+        const wallVis = Math.max(1.4, Math.min(data.s, data.od * 0.22));
 
         if (state.cat === "pipes") {
           const len = Math.max(data.od * 2.2, 60);
-          const geo = createHollowCylinder(len, data.od, wallVis, 40, { bevelStart: true, bevelEnd: true });
+          const geo = createHollowCylinder(len, data.od, wallVis, 48, { bevelStart: true, bevelEnd: true });
           const mesh = new THREE.Mesh(geo, multiMat);
           mesh.rotation.z = Math.PI / 2;
           grp.add(mesh);
@@ -124,13 +180,13 @@ export const refPipesElbowsModule = {
             wallVis,
             0,
             Math.PI / 2,
-            36,
             40,
+            48,
             { bevelStart: true, bevelEnd: true }
           );
           grp.add(new THREE.Mesh(geo, multiMat));
         } else {
-          grp.add(buildCapGroup(data.od, data.capH, { main: mainMat, bevel: mats.bevel }, state.mat === "HYDR"));
+          grp.add(buildCapGroup(data.od, data.capH, { main: mainMat, bevel: mats.bevel, bore: mats.bore }, state.mat === "HYDR"));
         }
         return grp;
       });

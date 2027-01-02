@@ -71,7 +71,6 @@ export function mountCalcLayout(
     <div class="vp-box" data-cl-vp-box>
       <svg class="vp-svg-layer" data-cl-vp-svg></svg>
       <div class="vp-err" data-cl-vp-err></div>
-      <div class="vp-hint">${hintText}</div>
     </div>
   `;
 
