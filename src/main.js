@@ -25,6 +25,23 @@ import {
   wTurn90AlphaModule,
   wTurn90AHModule
 } from "./tools/welded2dOffsetsTool.js";
+import {
+  bSpoolAlphaModule,
+  bSpoolAHModule,
+  bZ90AlphaModule,
+  bZ90AHModule,
+  bTurn90AlphaModule,
+  bTurn90AHModule
+} from "./tools/bent2dOffsetsTool.js";
+import {
+  wRollParAlphaModule,
+  wRollParAHModule,
+  wRollUpAlphaModule,
+  wRollUpAHModule,
+  wRollSideAlphaModule,
+  wRollSideAHModule,
+  bRollParAlphaModule
+} from "./tools/rolling3dTool.js";
 
 async function boot() {
   await hydrateGlobalState();
@@ -49,7 +66,7 @@ async function boot() {
     projectsModal
   });
 
-  // Реєстр екранів та затверджених модулів (v0.2: 9 активних модулів)
+  // Реєстр екранів та затверджених модулів (v0.3: 22 активні модулі)
   registerModule(homeScreenModule);
   registerModule(wElbowModule);
   registerModule(wReducerCutModule);
@@ -60,6 +77,23 @@ async function boot() {
   registerModule(wSpoolAHModule);
   registerModule(wTurn90AlphaModule);
   registerModule(wTurn90AHModule);
+
+  // Гнуті 2D-обводи (6 модулів)
+  registerModule(bSpoolAlphaModule);
+  registerModule(bSpoolAHModule);
+  registerModule(bZ90AlphaModule);
+  registerModule(bZ90AHModule);
+  registerModule(bTurn90AlphaModule);
+  registerModule(bTurn90AHModule);
+
+  // Просторові 3D Rolling обводи (7 модулів)
+  registerModule(wRollParAlphaModule);
+  registerModule(wRollParAHModule);
+  registerModule(wRollUpAlphaModule);
+  registerModule(wRollUpAHModule);
+  registerModule(wRollSideAlphaModule);
+  registerModule(wRollSideAHModule);
+  registerModule(bRollParAlphaModule);
 
   navigate("home");
 }

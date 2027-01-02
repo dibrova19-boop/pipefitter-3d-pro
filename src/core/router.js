@@ -54,6 +54,7 @@ export function navigate(id, params = {}) {
     ...sharedContext,
     params,
     navigate,
+    router: { go: navigate },
     getModules: getRegisteredModules
   });
 
