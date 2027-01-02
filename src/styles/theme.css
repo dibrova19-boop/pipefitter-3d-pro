@@ -1802,3 +1802,403 @@ body {
   font-weight: 800;
   color: #f5b041;
 }
+
+
+/* =========================================================================
+   МОДУЛЬ №5: 3D-траса · Пачка труб · Відводи (Android 360–430px)
+   ========================================================================= */
+.tool-screen {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px;
+  overflow: hidden;
+}
+
+.m5-root {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 -10px -6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.m5-vp-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(circle at 50% 42%, #162235 0%, #09101c 100%);
+  overflow: hidden;
+}
+
+.m5-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Єдиний вертикальний стек сповіщень (#hud-alerts-stack) — нуль накладань */
+.m5-alerts-stack {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 88px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.m5-alert {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  background: rgba(127, 29, 29, 0.84);
+  color: #fef2f2;
+}
+.m5-alert.is-info {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(12, 24, 42, 0.88);
+  color: #f8fafc;
+}
+.m5-alert.is-warn {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(120, 53, 15, 0.86);
+  color: #fef3c7;
+}
+.m5-alert-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: #f5b041;
+  color: #0b1120;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* Інтерактивна 3D-сфера осей (патентно-чиста, без ViewCube) */
+.m5-axis-box {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.m5-axis-cv {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(11, 18, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  cursor: pointer;
+  touch-action: none;
+}
+.m5-iso-btn {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(12, 24, 42, 0.85);
+  color: #38bdf8;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* Бічні ручки One UI (ПАЧКА зліва, КУТ справа) */
+.m5-edge-handle {
+  position: absolute;
+  bottom: 10px;
+  z-index: 18;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.m5-edge-handle.left {
+  left: 8px;
+}
+.m5-edge-handle.right {
+  right: 8px;
+  border-color: rgba(245, 176, 65, 0.55);
+  color: #f5b041;
+}
+
+/* Нижній пульт з Android-рисочкою */
+.m5-dock {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  padding: 4px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  z-index: 25;
+}
+.m5-dock.collapsed .m5-dock-body {
+  display: none;
+}
+
+.m5-pill-handle {
+  width: 100%;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.m5-pill-handle::after {
+  content: "";
+  width: 42px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.55);
+}
+
+.m5-seg-strip {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m5-seg-strip::-webkit-scrollbar {
+  display: none;
+}
+.m5-seg-chip {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.m5-seg-chip.active {
+  background: rgba(26, 122, 232, 0.25);
+  border-color: #38bdf8;
+  color: var(--text);
+}
+.m5-seg-chip.is-bad {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+.m5-seg-chip.is-fit {
+  background: rgba(245, 176, 65, 0.25);
+  border-color: #f5b041;
+  color: #fde047;
+}
+
+.m5-dir-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) 36px;
+  gap: 4px;
+}
+.m5-dir-btn {
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.m5-dir-btn.active {
+  box-shadow: inset 0 0 0 2px #f8fafc;
+}
+
+.m5-len-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.m5-num-inp {
+  width: 78px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #e7edf4;
+  color: #0b1120;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  padding: 0 6px;
+}
+.m5-mini-btn {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.m5-mini-btn.primary {
+  background: linear-gradient(180deg, #2589f5 0%, #1665c0 100%);
+  border-color: #38bdf8;
+  color: #fff;
+}
+.m5-mini-btn.gold {
+  background: #f5b041;
+  border-color: #fde047;
+  color: #0b1120;
+}
+
+/* Шторки поверх пульта (Bottom Sheet) */
+.m5-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  max-height: 62%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.m5-sheet-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.m5-sheet-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.m5-matrix {
+  display: grid;
+  gap: 4px;
+  max-height: 120px;
+  overflow: auto;
+}
+.m5-cell {
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.m5-cell.active {
+  border-color: #f5b041;
+  box-shadow: inset 0 0 0 1px #f5b041;
+}
+
+/* Повноекранна Картка труби (Inspector) */
+.m5-card-bar {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 30;
+}
+
+.m5-cut-list {
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.m5-cut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 11px;
+  cursor: pointer;
+}
+.m5-cut-row.is-done {
+  opacity: 0.62;
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+/* Модалка автоподілу труби та гідравлічної муфти */
+.m5-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(5, 10, 18, 0.78);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+}
+.m5-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 85dvh;
+  overflow-y: auto;
+}
