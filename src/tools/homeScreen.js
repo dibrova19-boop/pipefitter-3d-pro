@@ -26,10 +26,26 @@ const MENU_SECTIONS = [
     ]
   },
   {
-    title: "Гнуті 2D та 3D Rolling",
+    title: "Обводи 2D — Гнуті (6)",
     items: [
-      { id: "b-spool-alpha", title: "Гнуті 2D-обводи (6 режимів)", desc: "S-обвід, +90° у +Z, Поворот 90°", tag: "v0.3" },
-      { id: "w-roll-par-alpha", title: "3D Rolling Offsets (7 режимів)", desc: "Паралельно, 90° вгору, 90° вбік", tag: "v0.3" }
+      { id: "b-spool-alpha", title: "Гнутий S-обвід (α, H)", desc: "Суцільна труба за кутом α°, H та опц. R", tag: "v0.3" },
+      { id: "b-spool-ah", title: "Гнутий S-обвід (A, H)", desc: "Суцільна труба за вершинами A, H та R", tag: "v0.3" },
+      { id: "b-z90-alpha", title: "Гнутий + 90° у +Z (α, H)", desc: "1-й згин α° + 2-й згин 90° у +Z", tag: "v0.3" },
+      { id: "b-z90-ah", title: "Гнутий + 90° у +Z (A, H)", desc: "Вихід 90° у +Z за розмірами A та H", tag: "v0.3" },
+      { id: "b-turn90-alpha", title: "Гнутий поворот 90° (α, H)", desc: "Два згини α° + β = 90° − α° на трубі", tag: "v0.3" },
+      { id: "b-turn90-ah", title: "Гнутий поворот 90° (A, H)", desc: "Поворот 90° за міжвершинними A та H", tag: "v0.3" }
+    ]
+  },
+  {
+    title: "Просторові 3D Rolling (7)",
+    items: [
+      { id: "w-roll-par-alpha", title: "3D Паралельно (α, H, B)", desc: "Зварний 3D-обвід у площині θ = atan2(B,H)", tag: "v0.3" },
+      { id: "w-roll-par-ah", title: "3D Паралельно (A, H, B)", desc: "Зварний 3D-обвід за кубом A × H × B", tag: "v0.3" },
+      { id: "w-roll-up-alpha", title: "3D 90° вгору (α, H, B)", desc: "Вихід вертикально +Y (h = H − K2)", tag: "v0.3" },
+      { id: "w-roll-up-ah", title: "3D 90° вгору (A, H, B)", desc: "Парна ітерація K1, K2 для виходу +Y", tag: "v0.3" },
+      { id: "w-roll-side-alpha", title: "3D 90° вбік (α, H, B)", desc: "Вихід горизонтально -Z (b = B − K2)", tag: "v0.3" },
+      { id: "w-roll-side-ah", title: "3D 90° вбік (A, H, B)", desc: "Парна ітерація K1, K2 для виходу -Z", tag: "v0.3" },
+      { id: "b-roll-par-alpha", title: "Гнутий 3D (α, H, B)", desc: "Суцільний гнутий 3D Rolling + опц. R", tag: "v0.3" }
     ]
   },
   {

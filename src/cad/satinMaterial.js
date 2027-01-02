@@ -261,7 +261,36 @@ export function createUAMaterials(satin, sceneSpan = 688) {
     // Кольорові дуги розмітки
     tubeR: new THREE.MeshBasicMaterial({ color: 0xf05a5b }),
     tubeG: new THREE.MeshBasicMaterial({ color: 0x22c55e }),
-    tubeB: new THREE.MeshBasicMaterial({ color: 0x2563eb })
+    tubeB: new THREE.MeshBasicMaterial({ color: 0x2563eb }),
+    // Референсний 3D-куб для просторових 3D Rolling обводів (A × H × B строго по торцях)
+    boxEdge: new THREE.LineBasicMaterial({
+      color: 0x8ab4e8,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false
+    }),
+    boxDiag: new THREE.LineDashedMaterial({
+      color: 0x94bce8,
+      transparent: true,
+      opacity: 0.40,
+      dashSize: 20,
+      gapSize: 12,
+      depthWrite: false
+    }),
+    boxFloor: new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.045,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }),
+    boxWall: new THREE.MeshBasicMaterial({
+      color: 0x60a5fa,
+      transparent: true,
+      opacity: 0.058,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
   };
 }
 

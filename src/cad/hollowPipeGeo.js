@@ -561,3 +561,521 @@ export function createHollowReducerSegment(rFn, xStart, xEnd, H, wall, radialSeg
   return geo;
 }
 
+/**
+ * Універсальний генератор безшовної суцільної порожнистої гнутої труби за списком
+ * ортонормованих правосторонніх станцій { P, T, N, B, s } (T × N = B, 0° скручування),
+ * із шліфованими 37.5° фасками лише на двох відкритих торцях (pStartFace, pEndFace)
+ * та фізичним кроком поперечного сатину s / (od * 1.45).
+ *
+ * Групи матеріалів:
+ *   0 — суцільна зовнішня сатинова оболонка
+ *   1 — торцеві кільця (притуплення фаски)
+ *   2 — темний внутрішній канал
+ *   3 — шліфовані 37.5° фаски на двох відкритих торцях
+ */
+export function createSeamlessSweptPipe(
+  stations,
+  pStartFace,
+  pEndFace,
+  axialBev,
+  od,
+  wall,
+  radialSegs = 42
+) {
+  const rOut = od * 0.5;
+  const rIn = Math.max(0.8, rOut - wall);
+  const bevDepth = Math.min(wall * 0.68, od * 0.052);
+  const rLand = rOut - bevDepth;
+  const slopeCos = Math.cos(37.5 * D2R);
+  const slopeSin = Math.sin(37.5 * D2R);
+
+  const pos = [];
+  const norm = [];
+  const uvs = [];
+  const idx = [];
+  const geo = new THREE.BufferGeometry();
+  const cols = radialSegs + 1;
+  const uvPitch = od * 1.45;
+
+  const pushSweptShell = (stList, rVal, flipNormal) => {
+    const base = pos.length / 3;
+    const start = idx.length;
+    const sign = flipNormal ? -1 : 1;
+
+    for (let is = 0; is < stList.length; is++) {
+      const st = stList[is];
+      const vCoord = st.s / uvPitch;
+      for (let iv = 0; iv <= radialSegs; iv++) {
+        const tv = iv / radialSegs;
+        const vAng = iv === radialSegs ? 0 : tv * Math.PI * 2;
+        const cv = Math.cos(vAng);
+        const sv = Math.sin(vAng);
+
+        const nx = st.N.x * cv + st.B.x * sv;
+        const ny = st.N.y * cv + st.B.y * sv;
+        const nz = st.N.z * cv + st.B.z * sv;
+
+        pos.push(st.P.x + rVal * nx, st.P.y + rVal * ny, st.P.z + rVal * nz);
+        norm.push(nx * sign, ny * sign, nz * sign);
+        uvs.push(tv, vCoord);
+      }
+    }
+
+    for (let is = 0; is < stList.length - 1; is++) {
+      for (let iv = 0; iv < radialSegs; iv++) {
+        const a = base + is * cols + iv;
+        const b = base + (is + 1) * cols + iv;
+        const c = a + 1;
+        const d = b + 1;
+        if (!flipNormal) idx.push(a, c, b, b, c, d);
+        else idx.push(a, b, c, b, d, c);
+      }
+    }
+    return { start, count: idx.length - start };
+  };
+
+  // Група 0: суцільна зовнішня сатинова оболонка
+  const g0 = pushSweptShell(stations, rOut, false);
+  geo.addGroup(g0.start, g0.count, 0);
+
+  // Група 1: торцеві кільця (притуплення фаски)
+  const g1Start = idx.length;
+  const addCapRing = (P, T, N, B, outwardSign) => {
+    const base = pos.length / 3;
+    const nx = T.x * outwardSign;
+    const ny = T.y * outwardSign;
+    const nz = T.z * outwardSign;
+    for (let iv = 0; iv <= radialSegs; iv++) {
+      const tv = iv / radialSegs;
+      const vAng = iv === radialSegs ? 0 : tv * Math.PI * 2;
+      const cv = Math.cos(vAng);
+      const sv = Math.sin(vAng);
+      const rx = N.x * cv + B.x * sv;
+      const ry = N.y * cv + B.y * sv;
+      const rz = N.z * cv + B.z * sv;
+      pos.push(P.x + rIn * rx, P.y + rIn * ry, P.z + rIn * rz);
+      norm.push(nx, ny, nz);
+      uvs.push(tv, 0);
+      pos.push(P.x + rLand * rx, P.y + rLand * ry, P.z + rLand * rz);
+      norm.push(nx, ny, nz);
+      uvs.push(tv, 1);
+    }
+    for (let iv = 0; iv < radialSegs; iv++) {
+      const i0 = base + iv * 2;
+      if (outwardSign > 0) idx.push(i0, i0 + 1, i0 + 3, i0, i0 + 3, i0 + 2);
+      else idx.push(i0, i0 + 3, i0 + 1, i0, i0 + 2, i0 + 3);
+    }
+  };
+
+  const stFirst = stations[0];
+  const stLast = stations[stations.length - 1];
+  const sMax = stLast.s;
+  addCapRing(pStartFace, stFirst.T, stFirst.N, stFirst.B, -1);
+  addCapRing(pEndFace, stLast.T, stLast.N, stLast.B, 1);
+  geo.addGroup(g1Start, idx.length - g1Start, 1);
+
+  // Група 2: темний внутрішній канал на всю довжину гнутої труби
+  const innerStations = [
+    { P: pStartFace, T: stFirst.T, N: stFirst.N, B: stFirst.B, s: 0 },
+    ...stations.slice(1, -1),
+    { P: pEndFace, T: stLast.T, N: stLast.N, B: stLast.B, s: sMax + axialBev }
+  ];
+  const g2 = pushSweptShell(innerStations, rIn, true);
+  geo.addGroup(g2.start, g2.count, 2);
+
+  // Група 3: шліфовані 37.5° зварні фаски на обох відкритих торцях
+  const g3Start = idx.length;
+  const addBevelFrustum = (P0, r0, v0, P1, r1, v1, T, N, B, tiltSign) => {
+    const base = pos.length / 3;
+    for (let iv = 0; iv <= radialSegs; iv++) {
+      const tv = iv / radialSegs;
+      const vAng = iv === radialSegs ? 0 : tv * Math.PI * 2;
+      const cv = Math.cos(vAng);
+      const sv = Math.sin(vAng);
+      const rx = N.x * cv + B.x * sv;
+      const ry = N.y * cv + B.y * sv;
+      const rz = N.z * cv + B.z * sv;
+      const nx = rx * slopeCos + T.x * slopeSin * tiltSign;
+      const ny = ry * slopeCos + T.y * slopeSin * tiltSign;
+      const nz = rz * slopeCos + T.z * slopeSin * tiltSign;
+      pos.push(P0.x + r0 * rx, P0.y + r0 * ry, P0.z + r0 * rz);
+      norm.push(nx, ny, nz);
+      uvs.push(tv, v0);
+      pos.push(P1.x + r1 * rx, P1.y + r1 * ry, P1.z + r1 * rz);
+      norm.push(nx, ny, nz);
+      uvs.push(tv, v1);
+    }
+    for (let iv = 0; iv < radialSegs; iv++) {
+      const a = base + iv * 2;
+      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  };
+
+  addBevelFrustum(
+    pStartFace,
+    rLand,
+    0,
+    stFirst.P,
+    rOut,
+    axialBev / uvPitch,
+    stFirst.T,
+    stFirst.N,
+    stFirst.B,
+    -1
+  );
+  addBevelFrustum(
+    stLast.P,
+    rOut,
+    sMax / uvPitch,
+    pEndFace,
+    rLand,
+    (sMax + axialBev) / uvPitch,
+    stLast.T,
+    stLast.N,
+    stLast.B,
+    1
+  );
+  geo.addGroup(g3Start, idx.length - g3Start, 3);
+
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/**
+ * 1. Безшовний гнутий S-обвід у площині XY (2 згини α°).
+ */
+export function createSeamlessBentSGeometry(od, wall, bendR, ar, straightP, stubLen, radialSegs = 42) {
+  const bevDepth = Math.min(wall * 0.68, od * 0.052);
+  const axialBev = Math.min(Math.max(bevDepth * 1.32, od * 0.046), stubLen * 0.35);
+
+  const sinA = Math.sin(ar);
+  const cosA = Math.cos(ar);
+  const t1 = new THREE.Vector3(cosA, sinA, 0);
+  const nDown = new THREE.Vector3(sinA, -cosA, 0);
+  const eZ = new THREE.Vector3(0, 0, 1);
+
+  const C1 = new THREE.Vector3(0, bendR, 0);
+  const pE1End = new THREE.Vector3(bendR * sinA, bendR * (1 - cosA), 0);
+  const pE2Start = pE1End.clone().addScaledVector(t1, straightP);
+  const C2 = pE2Start.clone().addScaledVector(nDown, bendR);
+  const pE2End = C2.clone().add(new THREE.Vector3(0, bendR, 0));
+
+  const stations = [];
+  const pushSt = (x, y, theta, s) => {
+    const c = Math.cos(theta);
+    const sn = Math.sin(theta);
+    stations.push({
+      P: new THREE.Vector3(x, y, 0),
+      T: new THREE.Vector3(c, sn, 0),
+      N: new THREE.Vector3(-sn, c, 0),
+      B: eZ,
+      s
+    });
+  };
+
+  let sCur = 0;
+  const xStartOut = -stubLen + axialBev;
+  pushSt(xStartOut, 0, 0, sCur);
+  sCur += 0 - xStartOut;
+  pushSt(0, 0, 0, sCur);
+
+  const arcSteps = 28;
+  for (let i = 1; i <= arcSteps; i++) {
+    const th = (ar * i) / arcSteps;
+    sCur += (bendR * ar) / arcSteps;
+    pushSt(C1.x + bendR * Math.sin(th), C1.y - bendR * Math.cos(th), th, sCur);
+  }
+
+  const diagSteps = 8;
+  for (let i = 1; i <= diagSteps; i++) {
+    const f = i / diagSteps;
+    sCur += straightP / diagSteps;
+    pushSt(pE1End.x + t1.x * straightP * f, pE1End.y + t1.y * straightP * f, ar, sCur);
+  }
+
+  for (let i = 1; i <= arcSteps; i++) {
+    const th = ar * (1 - i / arcSteps);
+    sCur += (bendR * ar) / arcSteps;
+    pushSt(C2.x - bendR * Math.sin(th), C2.y + bendR * Math.cos(th), th, sCur);
+  }
+
+  const rightBodyLen = stubLen - axialBev;
+  sCur += rightBodyLen;
+  pushSt(pE2End.x + rightBodyLen, pE2End.y, 0, sCur);
+
+  const pLeftEnd = new THREE.Vector3(-stubLen, 0, 0);
+  const pRightEnd = new THREE.Vector3(pE2End.x + stubLen, pE2End.y, 0);
+  const geo = createSeamlessSweptPipe(stations, pLeftEnd, pRightEnd, axialBev, od, wall, radialSegs);
+  return { geo, C1, C2, pE1End, pE2Start, pE2End, pLeftEnd, pRightEnd };
+}
+
+/**
+ * 2. Безшовний гнутий обвід α° + 90° у +Z (на глядача, 0° скручування фрейма).
+ */
+export function createSeamlessBent90ZGeometry(od, wall, bendR, ar, straightP, stubLen, radialSegs = 42) {
+  const bevDepth = Math.min(wall * 0.68, od * 0.052);
+  const axialBev = Math.min(Math.max(bevDepth * 1.32, od * 0.048), stubLen * 0.35);
+
+  const sinA = Math.sin(ar);
+  const cosA = Math.cos(ar);
+  const t1 = new THREE.Vector3(cosA, sinA, 0);
+  const nUp = new THREE.Vector3(-sinA, cosA, 0);
+  const eZ = new THREE.Vector3(0, 0, 1);
+
+  const C1 = new THREE.Vector3(0, bendR, 0);
+  const pE1End = new THREE.Vector3(bendR * sinA, bendR * (1 - cosA), 0);
+  const pE2Start = pE1End.clone().addScaledVector(t1, straightP);
+  const C2 = pE2Start.clone().add(new THREE.Vector3(0, 0, bendR));
+  const V2 = pE2Start.clone().addScaledVector(t1, bendR);
+  const pBend2End = V2.clone().add(new THREE.Vector3(0, 0, bendR));
+  const pOpenFace = pBend2End.clone().add(new THREE.Vector3(0, 0, axialBev));
+
+  const stations = [];
+  let sCur = 0;
+  const xStartOut = -stubLen + axialBev;
+  stations.push({
+    P: new THREE.Vector3(xStartOut, 0, 0),
+    T: new THREE.Vector3(1, 0, 0),
+    N: new THREE.Vector3(0, 1, 0),
+    B: eZ.clone(),
+    s: sCur
+  });
+  sCur += 0 - xStartOut;
+  stations.push({
+    P: new THREE.Vector3(0, 0, 0),
+    T: new THREE.Vector3(1, 0, 0),
+    N: new THREE.Vector3(0, 1, 0),
+    B: eZ.clone(),
+    s: sCur
+  });
+
+  const arcSteps1 = 26;
+  for (let i = 1; i <= arcSteps1; i++) {
+    const th = (ar * i) / arcSteps1;
+    sCur += (bendR * ar) / arcSteps1;
+    const c = Math.cos(th);
+    const sn = Math.sin(th);
+    stations.push({
+      P: new THREE.Vector3(bendR * sn, bendR * (1 - c), 0),
+      T: new THREE.Vector3(c, sn, 0),
+      N: new THREE.Vector3(-sn, c, 0),
+      B: eZ.clone(),
+      s: sCur
+    });
+  }
+
+  const diagSteps = 8;
+  for (let i = 1; i <= diagSteps; i++) {
+    const f = i / diagSteps;
+    sCur += straightP / diagSteps;
+    stations.push({
+      P: pE1End.clone().addScaledVector(t1, straightP * f),
+      T: t1.clone(),
+      N: nUp.clone(),
+      B: eZ.clone(),
+      s: sCur
+    });
+  }
+
+  const arcSteps2 = 30;
+  const halfPi = Math.PI * 0.5;
+  for (let i = 1; i <= arcSteps2; i++) {
+    const phi = (halfPi * i) / arcSteps2;
+    sCur += (bendR * halfPi) / arcSteps2;
+    const cp = Math.cos(phi);
+    const sp = Math.sin(phi);
+    stations.push({
+      P: C2.clone().addScaledVector(t1, bendR * sp).addScaledVector(eZ, -bendR * cp),
+      T: t1.clone().multiplyScalar(cp).addScaledVector(eZ, sp),
+      N: nUp.clone(),
+      B: eZ.clone().multiplyScalar(cp).addScaledVector(t1, -sp),
+      s: sCur
+    });
+  }
+
+  const pLeftEnd = new THREE.Vector3(-stubLen, 0, 0);
+  const geo = createSeamlessSweptPipe(stations, pLeftEnd, pOpenFace, axialBev, od, wall, radialSegs);
+  return { geo, C1, C2, pE1End, pE2Start, V2, pOpenFace, pLeftEnd };
+}
+
+/**
+ * 3. Безшовний гнутий поворот 90° у площині XY (α + β = 90°, вихід строго у +Y).
+ */
+export function createSeamlessBentTurn90Geometry(od, wall, bendR, ar, straightP, stubLen, radialSegs = 42) {
+  const bevDepth = Math.min(wall * 0.68, od * 0.052);
+  const axialBev = Math.min(Math.max(bevDepth * 1.32, od * 0.048), stubLen * 0.35);
+
+  const halfPi = Math.PI * 0.5;
+  const br = halfPi - ar;
+  const sinA = Math.sin(ar);
+  const cosA = Math.cos(ar);
+  const t1 = new THREE.Vector3(cosA, sinA, 0);
+  const nUp = new THREE.Vector3(-sinA, cosA, 0);
+  const eZ = new THREE.Vector3(0, 0, 1);
+
+  const C1 = new THREE.Vector3(0, bendR, 0);
+  const pE1End = new THREE.Vector3(bendR * sinA, bendR * (1 - cosA), 0);
+  const pE2Start = pE1End.clone().addScaledVector(t1, straightP);
+  const C2 = pE2Start.clone().addScaledVector(nUp, bendR);
+  const pE2End = C2.clone().add(new THREE.Vector3(bendR, 0, 0));
+
+  const K1 = bendR * Math.tan(ar * 0.5);
+  const K2 = bendR * Math.tan(br * 0.5);
+  const V1 = new THREE.Vector3(K1, 0, 0);
+  const V2 = pE2Start.clone().addScaledVector(t1, K2);
+
+  const stations = [];
+  const pushSt = (P, theta, s) => {
+    const c = Math.cos(theta);
+    const sn = Math.sin(theta);
+    stations.push({
+      P,
+      T: new THREE.Vector3(c, sn, 0),
+      N: new THREE.Vector3(-sn, c, 0),
+      B: eZ,
+      s
+    });
+  };
+
+  let sCur = 0;
+  const xStartOut = -stubLen + axialBev;
+  pushSt(new THREE.Vector3(xStartOut, 0, 0), 0, sCur);
+  sCur += 0 - xStartOut;
+  pushSt(new THREE.Vector3(0, 0, 0), 0, sCur);
+
+  const arcSteps1 = 26;
+  for (let i = 1; i <= arcSteps1; i++) {
+    const th = (ar * i) / arcSteps1;
+    sCur += (bendR * ar) / arcSteps1;
+    pushSt(new THREE.Vector3(C1.x + bendR * Math.sin(th), C1.y - bendR * Math.cos(th), 0), th, sCur);
+  }
+
+  const diagSteps = 8;
+  for (let i = 1; i <= diagSteps; i++) {
+    const f = i / diagSteps;
+    sCur += straightP / diagSteps;
+    pushSt(pE1End.clone().addScaledVector(t1, straightP * f), ar, sCur);
+  }
+
+  const arcSteps2 = 24;
+  for (let i = 1; i <= arcSteps2; i++) {
+    const th = ar + (br * i) / arcSteps2;
+    sCur += (bendR * br) / arcSteps2;
+    pushSt(new THREE.Vector3(C2.x + bendR * Math.sin(th), C2.y - bendR * Math.cos(th), 0), th, sCur);
+  }
+
+  const topBodyLen = stubLen - axialBev;
+  sCur += topBodyLen;
+  pushSt(new THREE.Vector3(pE2End.x, pE2End.y + topBodyLen, 0), halfPi, sCur);
+
+  const pLeftEnd = new THREE.Vector3(-stubLen, 0, 0);
+  const pTopEnd = new THREE.Vector3(pE2End.x, pE2End.y + stubLen, 0);
+  const geo = createSeamlessSweptPipe(stations, pLeftEnd, pTopEnd, axialBev, od, wall, radialSegs);
+  return { geo, C1, C2, V1, V2, pE1End, pE2Start, pE2End, pLeftEnd, pTopEnd };
+}
+
+/**
+ * 4. Безшовний просторовий гнутий 3D Rolling (паралельний вихід +X у повернутій площині θ).
+ */
+export function createSeamlessBent3DRollGeometry(
+  od,
+  wall,
+  bendR,
+  ar,
+  rollTheta,
+  straightP,
+  stubLen,
+  radialSegs = 42
+) {
+  const bevDepth = Math.min(wall * 0.68, od * 0.052);
+  const axialBev = Math.min(Math.max(bevDepth * 1.32, od * 0.048), stubLen * 0.35);
+
+  const sinA = Math.sin(ar);
+  const cosA = Math.cos(ar);
+  const sinT = Math.sin(rollTheta);
+  const cosT = Math.cos(rollTheta);
+  const K = bendR * Math.tan(ar * 0.5);
+
+  const vX = new THREE.Vector3(1, 0, 0);
+  const uRoll = new THREE.Vector3(0, cosT, -sinT);
+  const eBinorm = new THREE.Vector3(0, sinT, cosT);
+  const t1 = vX.clone().multiplyScalar(cosA).addScaledVector(uRoll, sinA);
+  const nUp = vX.clone().multiplyScalar(-sinA).addScaledVector(uRoll, cosA);
+  const nDown = nUp.clone().negate();
+
+  const V1 = new THREE.Vector3(K, 0, 0);
+  const C1 = uRoll.clone().multiplyScalar(bendR);
+  const pE1End = new THREE.Vector3(bendR * sinA, bendR * (1 - cosA) * cosT, -bendR * (1 - cosA) * sinT);
+  const pE2Start = pE1End.clone().addScaledVector(t1, straightP);
+  const V2 = pE2Start.clone().addScaledVector(t1, K);
+  const C2 = pE2Start.clone().addScaledVector(nDown, bendR);
+  const pE2End = C2.clone().addScaledVector(uRoll, bendR);
+  const pLeftEnd = new THREE.Vector3(-stubLen, 0, 0);
+  const pRightEnd = pE2End.clone().addScaledVector(vX, stubLen);
+
+  const stations = [];
+  const pushSt = (P, phi, s) => {
+    const c = Math.cos(phi);
+    const sn = Math.sin(phi);
+    stations.push({
+      P,
+      T: vX.clone().multiplyScalar(c).addScaledVector(uRoll, sn),
+      N: vX.clone().multiplyScalar(-sn).addScaledVector(uRoll, c),
+      B: eBinorm,
+      s
+    });
+  };
+
+  let sCur = 0;
+  const xStartOut = -stubLen + axialBev;
+  pushSt(new THREE.Vector3(xStartOut, 0, 0), 0, sCur);
+  sCur += 0 - xStartOut;
+  pushSt(new THREE.Vector3(0, 0, 0), 0, sCur);
+
+  const arcSteps = 28;
+  for (let i = 1; i <= arcSteps; i++) {
+    const phi = (ar * i) / arcSteps;
+    sCur += (bendR * ar) / arcSteps;
+    const pt = C1.clone()
+      .addScaledVector(vX, bendR * Math.sin(phi))
+      .addScaledVector(uRoll, -bendR * Math.cos(phi));
+    pushSt(pt, phi, sCur);
+  }
+
+  const diagSteps = 8;
+  for (let i = 1; i <= diagSteps; i++) {
+    const f = i / diagSteps;
+    sCur += straightP / diagSteps;
+    pushSt(pE1End.clone().addScaledVector(t1, straightP * f), ar, sCur);
+  }
+
+  for (let i = 1; i <= arcSteps; i++) {
+    const phi = ar * (1 - i / arcSteps);
+    sCur += (bendR * ar) / arcSteps;
+    const pt = C2.clone()
+      .addScaledVector(vX, -bendR * Math.sin(phi))
+      .addScaledVector(uRoll, bendR * Math.cos(phi));
+    pushSt(pt, phi, sCur);
+  }
+
+  const rightBodyLen = stubLen - axialBev;
+  sCur += rightBodyLen;
+  pushSt(pE2End.clone().addScaledVector(vX, rightBodyLen), 0, sCur);
+
+  const geo = createSeamlessSweptPipe(stations, pLeftEnd, pRightEnd, axialBev, od, wall, radialSegs);
+  const mid1 = C1.clone()
+    .addScaledVector(vX, bendR * Math.sin(ar * 0.5))
+    .addScaledVector(uRoll, -bendR * Math.cos(ar * 0.5));
+  const mid2 = C2.clone()
+    .addScaledVector(vX, -bendR * Math.sin(ar * 0.5))
+    .addScaledVector(uRoll, bendR * Math.cos(ar * 0.5));
+
+  return { geo, C1, C2, V1, V2, pE1End, pE2Start, pE2End, pLeftEnd, pRightEnd, nUp, mid1, mid2 };
+}
+
+
