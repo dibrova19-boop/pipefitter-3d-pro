@@ -50,6 +50,7 @@ import { refFlangeModule } from "./tools/refFlangeTool.js";
 import { refPipesElbowsModule } from "./tools/refPipesElbowsTool.js";
 import { refTeesReducersModule } from "./tools/refTeesReducersTool.js";
 import { refThreadsWrenchesModule } from "./tools/refThreadsWrenchesTool.js";
+import { pipeRoute3dModule } from "./tools/pipeRoute3dTool.js";
 
 async function boot() {
   await hydrateGlobalState();
@@ -76,7 +77,7 @@ async function boot() {
     print1to1Modal
   });
 
-  // Реєстр екранів та затверджених модулів (v0.5: 29 активних модулів)
+  // Реєстр екранів та затверджених модулів (v0.6: 30/30 активних модулів)
   registerModule(homeScreenModule);
   registerModule(wElbowModule);
   registerModule(wReducerCutModule);
@@ -115,6 +116,9 @@ async function boot() {
   registerModule(refPipesElbowsModule);
   registerModule(refTeesReducersModule);
   registerModule(refThreadsWrenchesModule);
+
+  // Модуль №5: 3D-траса · Пачка труб · Відводи (1 великий модуль)
+  registerModule(pipeRoute3dModule);
 
   navigate("home");
 }
