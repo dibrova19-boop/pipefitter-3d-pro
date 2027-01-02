@@ -46,6 +46,10 @@ import {
 import { wBranchPipeModule } from "./tools/wBranchPipeTool.js";
 import { wBranchElbowModule } from "./tools/wBranchElbowTool.js";
 import { wMiterModule } from "./tools/wMiterTool.js";
+import { refFlangeModule } from "./tools/refFlangeTool.js";
+import { refPipesElbowsModule } from "./tools/refPipesElbowsTool.js";
+import { refTeesReducersModule } from "./tools/refTeesReducersTool.js";
+import { refThreadsWrenchesModule } from "./tools/refThreadsWrenchesTool.js";
 
 async function boot() {
   await hydrateGlobalState();
@@ -72,7 +76,7 @@ async function boot() {
     print1to1Modal
   });
 
-  // Реєстр екранів та затверджених модулів (v0.4: 25 активних модулів)
+  // Реєстр екранів та затверджених модулів (v0.5: 29 активних модулів)
   registerModule(homeScreenModule);
   registerModule(wElbowModule);
   registerModule(wReducerCutModule);
@@ -105,6 +109,12 @@ async function boot() {
   registerModule(wBranchPipeModule);
   registerModule(wBranchElbowModule);
   registerModule(wMiterModule);
+
+  // Суднобудівні довідники (4 модулі)
+  registerModule(refFlangeModule);
+  registerModule(refPipesElbowsModule);
+  registerModule(refTeesReducersModule);
+  registerModule(refThreadsWrenchesModule);
 
   navigate("home");
 }
