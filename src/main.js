@@ -12,6 +12,7 @@ import { createSciCalc } from "./ui/sciCalc.js";
 import { createHelpModal } from "./ui/helpModal.js";
 import { createSettingsModal } from "./ui/settingsModal.js";
 import { createProjectsModal } from "./ui/projectsModal.js";
+import { createPrint1to1Modal } from "./ui/print1to1.js";
 
 import { homeScreenModule } from "./tools/homeScreen.js";
 import { wElbowModule } from "./tools/wElbowTool.js";
@@ -42,6 +43,9 @@ import {
   wRollSideAHModule,
   bRollParAlphaModule
 } from "./tools/rolling3dTool.js";
+import { wBranchPipeModule } from "./tools/wBranchPipeTool.js";
+import { wBranchElbowModule } from "./tools/wBranchElbowTool.js";
+import { wMiterModule } from "./tools/wMiterTool.js";
 
 async function boot() {
   await hydrateGlobalState();
@@ -56,6 +60,7 @@ async function boot() {
   const helpModal = createHelpModal(modalRoot);
   const settingsModal = createSettingsModal(modalRoot);
   const projectsModal = createProjectsModal(modalRoot);
+  const print1to1Modal = createPrint1to1Modal(modalRoot);
 
   initRouter(appRoot, {
     viewportHost,
@@ -63,10 +68,11 @@ async function boot() {
     sciCalc,
     helpModal,
     settingsModal,
-    projectsModal
+    projectsModal,
+    print1to1Modal
   });
 
-  // Реєстр екранів та затверджених модулів (v0.3: 22 активні модулі)
+  // Реєстр екранів та затверджених модулів (v0.4: 25 активних модулів)
   registerModule(homeScreenModule);
   registerModule(wElbowModule);
   registerModule(wReducerCutModule);
@@ -94,6 +100,11 @@ async function boot() {
   registerModule(wRollSideAlphaModule);
   registerModule(wRollSideAHModule);
   registerModule(bRollParAlphaModule);
+
+  // Врізки, Сегменти та Розгортки 1:1 (3 модулі)
+  registerModule(wBranchPipeModule);
+  registerModule(wBranchElbowModule);
+  registerModule(wMiterModule);
 
   navigate("home");
 }
